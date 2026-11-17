@@ -106,69 +106,52 @@ def parse_ecartelera(html):
     movies = []
     seen = set()
 
-    # 1. Separar bloques de películas admitiendo tanto rutas absolutas (https://...) como relativas
-    parts = re.split(r'(?=<a[^>]+href="[^"]*/peliculas/)', html)
+    # Separar por bloques de película usando la clase "titem"
+    blocks = re.split(r'<div class="titem"', html)
 
-    for part in parts:
-        # Extraer el enlace a la ficha de la película
-        link_match = re.search(r'<a[^>]+href="([^"]*/peliculas/[^"]+)"', part, re.IGNORECASE)
-        if not link_match:
+    for block in blocks[1:]:  # el primero es el encabezado, lo saltamos
+
+        # Título: <p class="tit"><a ...>Título</a></p>
+        t_match = re.search(r'class="tit"[^>]*>.*?<a[^>]+href="([^"]+)"[^>]*>([^<]+)</a>', block, re.DOTALL)
+        if not t_match:
             continue
-        path = link_match.group(1)
+        path   = t_match.group(1)
+        titulo = t_match.group(2).strip()
 
-        # 2. ¡Usamos tu descubrimiento! Extraemos el título y el cartel desde la etiqueta <img>
-        img_match = re.search(r'<img[^>]+src="([^"]+/carteles/[^"]+_mini\.jpg)"[^>]*alt="([^"]+)"', part, re.IGNORECASE)
-        
-        titulo = ""
-        poster = ""
-        if img_match:
-            poster = img_match.group(1).replace('_mini.jpg', '_large.jpg')
-            titulo = img_match.group(2).strip() # Sacamos el título limpio del atributo "alt"
-        else:
-            # Respaldo por si alguna peli no tiene póster
-            t_match = re.search(r'>\s*([^<]{2,80})\s*</a>', link_match.group(0))
-            if t_match:
-                titulo = re.sub(r'<[^>]+>', '', t_match.group(1)).strip()
-
-        if not titulo or titulo in seen or len(titulo) < 2:
+        if not titulo or titulo in seen:
             continue
         seen.add(titulo)
 
-        # 3. Extraer horarios de los botones de compra (también admitiendo rutas absolutas)
-        horarios = list(dict.fromkeys(re.findall(r'<a[^>]+href="[^"]*/cines/comprar/[^"]*"[^>]*>\s*(\d{1,2}:\d{2})\s*</a>', part, re.IGNORECASE)))
-        
-        # Respaldo por si han quitado el enlace en los horarios y ahora son texto normal
-        if not horarios:
-            horarios = list(dict.fromkeys(re.findall(r'\b([0-2]?[0-9]:[0-5][0-9])\b', part)))
+        # Póster: <img src="...001_mini.jpg" alt="Título">
+        img_match = re.search(r'<img[^>]+src="([^"]+/carteles/[^"]+_mini\.jpg)"', block, re.IGNORECASE)
+        poster = img_match.group(1).replace('_mini.jpg', '_large.jpg') if img_match else ''
 
-        # 4. Extraer el resto de información
-        text = re.sub(r'<[^>]+>', ' ', part)
-        text = re.sub(r'\s+', ' ', text)
-        dm = re.search(r'Dir\.?\s*:?\s*([A-ZÁÉÍÓÚÜÑ][^\n<]{3,50})', text, re.IGNORECASE)
-        director = dm.group(1).strip()[:60] if dm else 'Desconocido'
+        # Director: <p class="dir">Dir.: <a ...>Nombre</a> <a ...>Nombre2</a></p>
+        dir_block = re.search(r'class="dir"[^>]*>(.*?)</p>', block, re.DOTALL)
+        if dir_block:
+            directores = re.findall(r'<a[^>]+title="([^"]+)"', dir_block.group(1))
+            director = ', '.join(directores) if directores else 'Desconocido'
+        else:
+            director = 'Desconocido'
 
-        gm = re.search(r'(\d+ min\.)?\s*(?:[A-ZÁÉÍÓÚÜ][a-záéíóúüñ]+(?: del [A-Za-z]+)?)\s+([\wáéíóúüñÁÉÍÓÚÜÑ \/+]{3,25}?)(?:\s+Dir|\s*$)', text, re.MULTILINE)
-        genero = gm.group(2).strip() if gm else 'Sin clasificar'
+        # Horarios: data-session-time="18:30"
+        horarios = list(dict.fromkeys(re.findall(r'data-session-time="(\d{1,2}:\d{2})"', block)))
 
+        # Tags: VOSE, +18, +16, +12
         tags = []
-        if re.search(r'\bVOSE\b', part, re.I): tags.append('VOSE')
-        if '+18' in part: tags.append('+18')
-        elif '+16' in part: tags.append('+16')
-        elif '+12' in part: tags.append('+12')
+        if re.search(r'\bVOSE\b', block, re.I): tags.append('VOSE')
+        if '+18' in block: tags.append('+18')
+        elif '+16' in block: tags.append('+16')
+        elif '+12' in block: tags.append('+12')
         if not tags: tags.append('2D')
-
-        nm = re.search(r'\b([6-9]\.[0-9])\b', text)
-        nota_ec = float(nm.group(1)) if nm else 0
 
         movies.append({
             'titulo': titulo,
             'peliculaPath': path,
             'poster': poster,
             'director': director,
-            'genero': genero,
             'tags': tags,
             'horarios': horarios if horarios else ['Consultar web'],
-            'nota_ec': nota_ec,
         })
 
     return movies
@@ -215,8 +198,14 @@ def fetch_filmaffinity(titulo):
         om = re.search(r'itemprop="alternativeHeadline"[^>]*>\s*([^<]+)', fhtml)
         original_title = om.group(1).strip() if om else ''
 
+        # Género
+        gm = re.search(r'itemprop="genre"[^>]*>\s*([^<]+)', fhtml)
+        if not gm:
+            gm = re.search(r'class="[^"]*genre[^"]*"[^>]*>\s*([^<]+)', fhtml)
+        genero = gm.group(1).strip() if gm else ''
+
         return {'rating': rating, 'votos': votos, 'sinopsis': sinopsis,
-                'url': film_url, 'originalTitle': original_title}
+                'url': film_url, 'originalTitle': original_title, 'genero': genero}
     except Exception as e:
         print(f'  FilmAffinity error para "{titulo}": {e}')
         return None
@@ -259,7 +248,7 @@ def main():
             'titulo': m['titulo'],
             'originalTitle': fa['originalTitle'] if (fa and 'originalTitle' in fa) else '',
             'director': m['director'],
-            'genero': m['genero'],
+            'genero': fa['genero'] if (fa and fa.get('genero')) else '',
             'tags': m['tags'],
             'horarios': m['horarios'],
             'poster': m['poster'],
