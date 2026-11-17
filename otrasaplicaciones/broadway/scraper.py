@@ -180,6 +180,9 @@ def fetch_filmaffinity(titulo):
 
         time.sleep(0.5)
         fhtml = get_html(film_url)
+        with open('debug_fa.html', 'w', encoding='utf-8') as dbg:
+            dbg.write(fhtml)
+        raise Exception('DEBUG: fichero debug_fa.html guardado, para el scraper aquí')
 
         # Rating
         rm = re.search(r'id="movie-rat-avg"[^>]*>\s*([\d,]+)', fhtml)
@@ -228,9 +231,8 @@ def main():
         # Aumentamos la pausa a 2 segundos para no saturar FilmAffinity y evitar bloqueos
         time.sleep(2.0)  
 
-        # Si FilmAffinity falla o da nota 0, usamos la nota de eCartelera como respaldo
-        rating_final = fa['rating'] if (fa and fa['rating'] > 0) else m['nota_ec']
-        votos_final = fa['votos'] if (fa and fa['votos'] != 'Sin datos') else ('eCartelera' if m['nota_ec'] else 'Sin datos')
+        rating_final = fa['rating'] if (fa and fa['rating'] > 0) else 0
+        votos_final = fa['votos'] if (fa and fa['votos'] != 'Sin datos') else 'Sin datos'
         sinopsis_final = fa['sinopsis'] if (fa and fa['sinopsis']) else ''
         url_final = fa['url'] if (fa and fa['url']) else 'https://www.filmaffinity.com/es/'
 
