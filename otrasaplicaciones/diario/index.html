@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,6 +30,13 @@
     --rose-pale: #FAE8E6;
     --border: #E2DDD6;
     --shadow: rgba(28,26,23,0.08);
+
+    --cat-trabajo: #3F6C8F;
+    --cat-estudio: #D4820A;
+    --cat-salud: #5A7A5C;
+    --cat-ocio: #C0584A;
+    --cat-personal: #8B6B9E;
+    --cat-otro: #9A9490;
   }
 
   html { font-size: 16px; }
@@ -42,23 +50,20 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* ── HEADER ── */
+  /* ── STICKY TOP (header + tabs) ── */
+  .sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+  }
+
   header {
     background: var(--ink);
     color: var(--cream);
     padding: 13px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
   }
-
-  .header-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-
+  .header-left { display: flex; flex-direction: column; gap: 2px; }
   header h1 {
     font-family: 'DM Serif Display', Georgia, serif;
     font-size: 1.2rem;
@@ -67,7 +72,6 @@
     color: var(--cream);
     white-space: nowrap;
   }
-
   .header-date {
     font-size: 0.68rem;
     font-weight: 300;
@@ -79,28 +83,47 @@
     text-overflow: ellipsis;
   }
 
-  .btn-hist {
+  /* ── TABS ── */
+  .tabs {
+    background: var(--warm-white);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: stretch;
+    padding: 0 8px;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 8px;
     background: none;
-    border: 1.5px solid rgba(245,192,100,0.4);
-    color: var(--amber-light);
-    padding: 7px 14px;
-    border-radius: 20px;
-    cursor: pointer;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-muted);
     font-family: inherit;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 500;
-    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
     white-space: nowrap;
-    flex-shrink: 0;
   }
-  .btn-hist:hover, .btn-hist.active {
-    background: var(--amber-light);
-    color: var(--ink);
-    border-color: var(--amber-light);
+  .tab.active { color: var(--ink); border-bottom-color: var(--amber); }
+  .tab:hover:not(.active) { color: var(--ink-light); }
+  .tab-export {
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
   }
+  .tab-export:hover { background: var(--amber-pale); color: var(--amber); }
 
-  /* ── MAIN ── */
+  /* ── MAIN / VIEWS ── */
   main { max-width: 720px; margin: 0 auto; padding: 18px 12px 70px; }
+
+  .view { display: none; }
+  .view.visible { display: block; }
 
   .section {
     background: var(--warm-white);
@@ -111,7 +134,6 @@
     box-shadow: 0 2px 8px var(--shadow);
     animation: fadeUp 0.3s ease both;
   }
-
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(10px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -125,7 +147,6 @@
     border-bottom: 1px solid var(--border);
     gap: 8px;
   }
-
   .section-title {
     font-family: 'DM Serif Display', Georgia, serif;
     font-size: 1rem;
@@ -135,7 +156,6 @@
     align-items: center;
     gap: 7px;
   }
-
   .badge {
     background: var(--amber-pale);
     color: var(--amber);
@@ -150,7 +170,7 @@
   }
   .badge.green { background: var(--sage-pale); color: var(--sage); }
 
-  /* ── FORMULARIO NUEVA ACTIVIDAD ── */
+  /* ── FORMULARIO ── */
   .add-area { padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
 
   .task-input {
@@ -171,8 +191,70 @@
   }
   .task-input::placeholder { color: var(--ink-muted); }
 
-  .time-grid { display: flex; align-items: flex-end; gap: 8px; }
+  .notes-input {
+    resize: vertical;
+    min-height: 52px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
 
+  /* Chips de categoría */
+  .chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2px 0;
+  }
+  .chip {
+    padding: 5px 12px;
+    border: 1.5px solid var(--border);
+    background: var(--warm-white);
+    color: var(--ink-muted);
+    border-radius: 20px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .chip:hover:not(.active) {
+    border-color: var(--chip-color, var(--border));
+    color: var(--chip-color, var(--ink-light));
+  }
+  .chip.active {
+    background: var(--chip-color, var(--amber));
+    color: #fff;
+    border-color: var(--chip-color, var(--amber));
+  }
+  .chip[data-cat="trabajo"]  { --chip-color: var(--cat-trabajo); }
+  .chip[data-cat="estudio"]  { --chip-color: var(--cat-estudio); }
+  .chip[data-cat="salud"]    { --chip-color: var(--cat-salud); }
+  .chip[data-cat="ocio"]     { --chip-color: var(--cat-ocio); }
+  .chip[data-cat="personal"] { --chip-color: var(--cat-personal); }
+  .chip[data-cat="otro"]     { --chip-color: var(--cat-otro); }
+
+  /* Extra fields (details) */
+  .extra-fields { border: none; margin: 0; }
+  .extra-fields > summary {
+    cursor: pointer;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    padding: 4px 0;
+    list-style: none;
+    font-weight: 500;
+    user-select: none;
+  }
+  .extra-fields > summary::-webkit-details-marker { display: none; }
+  .extra-fields > summary::before {
+    content: '+ ';
+    color: var(--amber);
+    font-weight: 600;
+  }
+  .extra-fields[open] > summary::before { content: '− '; }
+  .extra-fields[open] > summary { margin-bottom: 6px; }
+
+  /* Time grid */
+  .time-grid { display: flex; align-items: flex-end; gap: 8px; }
   .time-field { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .time-field > span {
     font-size: 0.66rem;
@@ -183,7 +265,7 @@
   }
   .time-field input {
     width: 100%;
-    padding: 10px 10px;
+    padding: 10px;
     border: 1.5px solid var(--border);
     border-radius: 10px;
     background: var(--cream);
@@ -214,9 +296,7 @@
   .check-inline input {
     appearance: none;
     -webkit-appearance: none;
-    width: 18px;
-    height: 18px;
-    min-width: 18px;
+    width: 18px; height: 18px; min-width: 18px;
     border: 2px solid var(--border);
     border-radius: 5px;
     cursor: pointer;
@@ -250,7 +330,7 @@
   .btn-add:hover  { background: #B86E00; }
   .btn-add:active { transform: scale(0.98); }
 
-  /* ── LISTA DE ACTIVIDADES ── */
+  /* ── LISTA ACTIVIDADES ── */
   .task-list { list-style: none; padding: 0; }
 
   .act-item {
@@ -261,7 +341,6 @@
   }
   .act-item:last-child { border-bottom: none; }
   .act-item:hover { background: var(--cream); }
-
   .act-item::before {
     content: '';
     position: absolute;
@@ -280,7 +359,6 @@
     gap: 10px;
     flex-wrap: wrap;
   }
-
   .act-range {
     font-size: 0.78rem;
     font-weight: 600;
@@ -289,7 +367,6 @@
   }
   .act-item.running .act-range { color: var(--slate); }
   .act-range .arrow { color: var(--ink-muted); font-weight: 400; margin: 0 2px; }
-
   .act-dur {
     font-size: 0.72rem;
     color: var(--ink-muted);
@@ -317,6 +394,35 @@
     color: var(--ink-light);
     line-height: 1.45;
     margin: 3px 0 9px;
+    word-break: break-word;
+  }
+
+  .cat-pill {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 8px;
+    margin-right: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    vertical-align: 2px;
+  }
+  .cat-pill.cat-trabajo  { background: var(--slate-pale);  color: var(--cat-trabajo); }
+  .cat-pill.cat-estudio  { background: var(--amber-pale);  color: var(--cat-estudio); }
+  .cat-pill.cat-salud    { background: var(--sage-pale);   color: var(--cat-salud); }
+  .cat-pill.cat-ocio     { background: var(--rose-pale);   color: var(--cat-ocio); }
+  .cat-pill.cat-personal { background: #F0E5F5;            color: var(--cat-personal); }
+  .cat-pill.cat-otro     { background: #F0EDE8;            color: var(--cat-otro); }
+
+  .act-notas {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    font-style: italic;
+    margin: -4px 0 9px;
+    padding-left: 10px;
+    border-left: 2px solid var(--border);
+    line-height: 1.5;
     word-break: break-word;
   }
 
@@ -352,7 +458,7 @@
     border-color: rgba(192,88,74,0.25);
   }
 
-  /* ── MINI LÍNEA DE TIEMPO ── */
+  /* ── TIMELINE ── */
   .timeline-wrap { padding: 12px 16px 6px; }
   .tl-bar {
     position: relative;
@@ -365,12 +471,18 @@
   .tl-block {
     position: absolute;
     top: 0; bottom: 0;
-    background: var(--amber-light);
     border-right: 1px solid rgba(253,250,245,0.8);
     border-radius: 3px;
     min-width: 3px;
+    background: var(--amber-light);
   }
-  .tl-block.running { background: var(--slate); }
+  .tl-block.tl-trabajo  { background: #6E9DBF; }
+  .tl-block.tl-estudio  { background: var(--amber-light); }
+  .tl-block.tl-salud    { background: #8BAE8C; }
+  .tl-block.tl-ocio     { background: #D98A7E; }
+  .tl-block.tl-personal { background: #B296C4; }
+  .tl-block.tl-otro     { background: #B8B2A9; }
+
   .tl-marks {
     display: flex;
     justify-content: space-between;
@@ -380,7 +492,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ── RESUMEN DEL DÍA ── */
+  /* ── RESUMEN DÍA ── */
   .day-summary {
     padding: 10px 16px;
     border-top: 1px solid var(--border);
@@ -396,7 +508,6 @@
 
   /* ── EDICIÓN INLINE ── */
   .edit-form { display: flex; flex-direction: column; gap: 8px; }
-
   .edit-input {
     width: 100%;
     padding: 8px 11px;
@@ -418,10 +529,42 @@
     box-shadow: none;
     border-color: var(--border);
   }
-  .edit-times .edit-input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,130,10,0.08); }
-
+  .edit-times .edit-input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(212,130,10,0.08);
+  }
+  .edit-select,
+  .edit-textarea {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .edit-select:focus,
+  .edit-textarea:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(212,130,10,0.08);
+  }
+  .edit-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239A9490'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  .edit-textarea {
+    resize: vertical;
+    min-height: 48px;
+    font-size: 0.85rem;
+  }
   .edit-btns { display: flex; gap: 6px; }
-
   .btn-save {
     padding: 7px 16px;
     background: var(--sage);
@@ -435,7 +578,6 @@
     transition: background 0.15s;
   }
   .btn-save:hover { background: #4a6a4c; }
-
   .btn-cancel-edit {
     padding: 7px 12px;
     background: none;
@@ -449,7 +591,7 @@
   }
   .btn-cancel-edit:hover { background: var(--cream); }
 
-  /* ── VACÍOS ── */
+  /* ── VACÍO ── */
   .empty-state {
     text-align: center;
     padding: 26px 16px;
@@ -460,10 +602,6 @@
   }
 
   /* ── HISTORIAL ── */
-  #view-hist { display: none; }
-  #view-hist.visible { display: block; }
-  #view-hoy.hidden { display: none; }
-
   .search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border); }
   .search-wrap input {
     width: 100%;
@@ -481,10 +619,8 @@
     border-color: var(--amber);
     box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
   }
-
   .day-group { border-bottom: 1px solid var(--border); }
   .day-group:last-child { border-bottom: none; }
-
   .day-head {
     padding: 11px 16px;
     background: var(--cream);
@@ -504,6 +640,167 @@
     font-size: 0.72rem;
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ── VISTA SEMANA ── */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .week-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--ink-light);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .week-btn:hover { background: var(--cream); }
+  .week-range {
+    flex: 1;
+    text-align: center;
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+  .btn-current-week {
+    display: block;
+    width: calc(100% - 24px);
+    margin: 0 12px 10px;
+    padding: 8px;
+    background: var(--amber-pale);
+    border: 1px solid rgba(212,130,10,0.2);
+    color: var(--amber);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-current-week:hover { background: var(--amber-light); color: var(--ink); }
+
+  .week-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stat {
+    padding: 14px 8px;
+    text-align: center;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .stat:nth-child(2n) { border-right: none; }
+  .stat:nth-child(n+3) { border-bottom: none; }
+  .stat-value {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 1.15rem;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .stat-label {
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  @media (min-width: 480px) {
+    .week-stats { grid-template-columns: repeat(4, 1fr); }
+    .stat { border-bottom: none; border-right: 1px solid var(--border); }
+    .stat:nth-child(2n) { border-right: 1px solid var(--border); }
+    .stat:last-child { border-right: none; }
+  }
+
+  .bar-chart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    padding: 16px 12px 12px;
+  }
+  .bar-day {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 170px;
+  }
+  .bar-value {
+    height: 14px;
+    font-size: 0.6rem;
+    text-align: center;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar-col {
+    flex: 1;
+    background: var(--cream);
+    border-radius: 4px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    position: relative;
+    min-height: 20px;
+  }
+  .bar-fill {
+    width: 100%;
+    background: linear-gradient(to top, var(--amber), var(--amber-light));
+    border-radius: 4px 4px 0 0;
+    transition: height 0.4s ease;
+    min-height: 0;
+  }
+  .bar-day.today .bar-fill {
+    background: linear-gradient(to top, var(--slate), #6E9DBF);
+  }
+  .bar-label {
+    height: 14px;
+    font-size: 0.7rem;
+    text-align: center;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .bar-day.today .bar-label { color: var(--ink); }
+
+  .cat-breakdown {
+    padding: 8px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cat-row { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
+  .cat-name { width: 74px; color: var(--ink-light); font-weight: 500; flex-shrink: 0; }
+  .cat-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--cream);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .cat-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .cat-time {
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    width: 76px;
+    text-align: right;
+    font-size: 0.75rem;
+    flex-shrink: 0;
   }
 
   /* ── TOAST ── */
@@ -530,26 +827,42 @@
 </head>
 <body>
 
-<header>
-  <div class="header-left">
-    <h1>📔 Diario de actividad</h1>
-    <span class="header-date" id="header-date"></span>
-  </div>
-  <button class="btn-hist" id="btn-toggle-hist">📂 Historial</button>
-</header>
+<div class="sticky-top">
+  <header>
+    <div class="header-left">
+      <h1>📔 Diario de actividad</h1>
+      <span class="header-date" id="header-date"></span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="hoy">☀️ Hoy</button>
+    <button class="tab" data-view="semana">📊 Semana</button>
+    <button class="tab" data-view="hist">📂 Historial</button>
+    <button class="tab-export" id="btn-export" title="Exportar a Excel">⬇</button>
+  </nav>
+</div>
 
 <main>
 
   <!-- ══ VISTA HOY ══ -->
-  <div id="view-hoy">
+  <div id="view-hoy" class="view visible">
 
     <div class="section">
       <div class="section-header">
         <span class="section-title">✏️ Nueva actividad</span>
       </div>
-      <form class="add-area" id="form-nueva">
-        <input type="text" class="task-input" id="inp-texto"
-               placeholder="¿Qué vas a hacer?" autocomplete="off">
+      <form class="add-area" id="form-nueva" autocomplete="off">
+        <input type="text" class="task-input" id="inp-texto" placeholder="¿Qué vas a hacer?">
+
+        <div class="chips-row" id="chips-categoria">
+          <button type="button" class="chip" data-cat="trabajo">Trabajo</button>
+          <button type="button" class="chip" data-cat="estudio">Estudio</button>
+          <button type="button" class="chip" data-cat="salud">Salud</button>
+          <button type="button" class="chip" data-cat="ocio">Ocio</button>
+          <button type="button" class="chip active" data-cat="personal">Personal</button>
+          <button type="button" class="chip" data-cat="otro">Otro</button>
+        </div>
 
         <div class="time-grid">
           <label class="time-field">
@@ -568,6 +881,11 @@
           Sigue en curso (sin hora de fin todavía)
         </label>
 
+        <details class="extra-fields">
+          <summary>Añadir notas</summary>
+          <textarea class="task-input notes-input" id="inp-notas" rows="2" placeholder="Detalles opcionales…"></textarea>
+        </details>
+
         <button type="submit" class="btn-add">Añadir actividad</button>
       </form>
     </div>
@@ -582,17 +900,44 @@
       <div class="day-summary" id="summary-hoy" style="display:none"></div>
     </div>
 
-  </div><!-- /view-hoy -->
+  </div>
+
+  <!-- ══ VISTA SEMANA ══ -->
+  <div id="view-semana" class="view">
+    <div class="section">
+      <div class="week-nav">
+        <button class="week-btn" id="btn-week-prev">‹</button>
+        <div class="week-range" id="week-range"></div>
+        <button class="week-btn" id="btn-week-next">›</button>
+      </div>
+      <button class="btn-current-week" id="btn-current-week" style="display:none">Volver a esta semana</button>
+      <div class="week-stats" id="week-stats"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">📊 Actividad por día</span>
+      </div>
+      <div class="bar-chart" id="bar-chart"></div>
+    </div>
+
+    <div class="section" id="sec-cats">
+      <div class="section-header">
+        <span class="section-title">🏷 Por categoría</span>
+      </div>
+      <div class="cat-breakdown" id="cat-breakdown"></div>
+    </div>
+  </div>
 
   <!-- ══ VISTA HISTORIAL ══ -->
-  <div id="view-hist">
+  <div id="view-hist" class="view">
     <div class="section">
       <div class="section-header">
         <span class="section-title">📂 Registro por días</span>
         <span class="badge green" id="badge-hist">0</span>
       </div>
       <div class="search-wrap">
-        <input type="search" id="inp-buscar" placeholder="Buscar en el registro…" autocomplete="off">
+        <input type="search" id="inp-buscar" placeholder="Buscar en el registro…">
       </div>
       <div id="hist-content"></div>
     </div>
@@ -608,20 +953,28 @@
 ══════════════════════════════════════════════════ */
 const KEY = 'diarioActividades_v1';
 
-let editandoId    = null;   // id de la actividad en edición
-let editandoVista = null;   // 'hoy' | 'hist'
-let finManual     = false;  // ¿el usuario ha tocado la hora de fin?
+let editandoId    = null;
+let editandoVista = null;
+let finManual     = false;
+let categoriaActual = 'personal';
+let semanaOffset  = 0;
+
+const CATS = ['trabajo', 'estudio', 'salud', 'ocio', 'personal', 'otro'];
+const CATS_LABEL = {
+  trabajo: 'Trabajo', estudio: 'Estudio', salud: 'Salud',
+  ocio: 'Ocio', personal: 'Personal', otro: 'Otro'
+};
+const CATS_COLOR = {
+  trabajo: '#3F6C8F', estudio: '#D4820A', salud: '#5A7A5C',
+  ocio: '#C0584A', personal: '#8B6B9E', otro: '#9A9490'
+};
 
 function cargarTodas() {
   try { return JSON.parse(localStorage.getItem(KEY)) || []; }
   catch { return []; }
 }
-function guardarTodas(arr) {
-  localStorage.setItem(KEY, JSON.stringify(arr));
-}
-function getAct(id) {
-  return cargarTodas().find(a => a.id === id);
-}
+function guardarTodas(arr) { localStorage.setItem(KEY, JSON.stringify(arr)); }
+function getAct(id) { return cargarTodas().find(a => a.id === id); }
 function updateAct(id, cambios) {
   const todas = cargarTodas();
   const i = todas.findIndex(a => a.id === id);
@@ -629,31 +982,22 @@ function updateAct(id, cambios) {
   todas[i] = Object.assign({}, todas[i], cambios);
   guardarTodas(todas);
 }
-function deleteAct(id) {
-  guardarTodas(cargarTodas().filter(a => a.id !== id));
-}
-function nuevoId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
+function deleteAct(id) { guardarTodas(cargarTodas().filter(a => a.id !== id)); }
+function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 /* ══════════════════════════════════════════════════
-   2. UTILIDADES DE FECHA Y HORA
+   2. FECHA / HORA
 ══════════════════════════════════════════════════ */
 function pad(n) { return String(n).padStart(2, '0'); }
-
-function isoDe(d) {
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-}
+function isoDe(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function hoyISO() { return isoDe(new Date()); }
-
 function ahoraHHMM() {
   const d = new Date();
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 function aMinutos(hhmm) {
   const p = String(hhmm || '').split(':');
-  const h = parseInt(p[0], 10);
-  const m = parseInt(p[1], 10);
+  const h = parseInt(p[0], 10), m = parseInt(p[1], 10);
   if (isNaN(h) || isNaN(m)) return NaN;
   return h * 60 + m;
 }
@@ -667,12 +1011,10 @@ function minutosEntre(ini, fin) {
   const a = aMinutos(ini), b = aMinutos(fin);
   if (isNaN(a) || isNaN(b)) return 0;
   let d = b - a;
-  if (d < 0) d += 1440;   // cruza medianoche
+  if (d < 0) d += 1440;
   return d;
 }
-function duracionDe(a) {
-  return minutosEntre(a.inicio, a.fin || ahoraHHMM());
-}
+function duracionDe(a) { return minutosEntre(a.inicio, a.fin || ahoraHHMM()); }
 function formatDuracion(min) {
   if (!min || min < 0) return '0 min';
   if (min < 60) return min + ' min';
@@ -686,19 +1028,34 @@ function formatFechaLarga(iso) {
   const fecha = new Date(y, m - 1, d);
   const ayer = new Date();
   ayer.setDate(ayer.getDate() - 1);
-
   if (iso === hoyISO()) return 'Hoy';
   if (iso === isoDe(ayer)) return 'Ayer';
-
   const opts = { weekday: 'long', day: 'numeric', month: 'long' };
   if (y !== new Date().getFullYear()) opts.year = 'numeric';
   return cap(fecha.toLocaleDateString('es-ES', opts));
 }
+function lunesDe(fecha) {
+  const d = new Date(fecha);
+  d.setHours(0, 0, 0, 0);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+function formatRangoSemana(lunes, domingo) {
+  const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const d1 = lunes.getDate(), m1 = meses[lunes.getMonth()], a1 = lunes.getFullYear();
+  const d2 = domingo.getDate(), m2 = meses[domingo.getMonth()], a2 = domingo.getFullYear();
+  if (a1 === a2) {
+    if (lunes.getMonth() === domingo.getMonth()) return d1 + ' – ' + d2 + ' ' + m1 + ' ' + a1;
+    return d1 + ' ' + m1 + ' – ' + d2 + ' ' + m2 + ' ' + a1;
+  }
+  return d1 + ' ' + m1 + ' ' + a1 + ' – ' + d2 + ' ' + m2 + ' ' + a2;
+}
 
 function setHeaderDate() {
-  const d = new Date();
   document.getElementById('header-date').textContent =
-    d.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 }
 
 function escHtml(str) {
@@ -728,11 +1085,9 @@ function renderHoy() {
   renderTimeline(delDia);
 
   const ul = document.getElementById('list-hoy');
-  if (!delDia.length) {
-    ul.innerHTML = '<li class="empty-state">Aún no has registrado nada hoy.<br>Añade tu primera actividad arriba ☝️</li>';
-  } else {
-    ul.innerHTML = delDia.map(a => htmlActividad(a, 'hoy')).join('');
-  }
+  ul.innerHTML = delDia.length
+    ? delDia.map(a => htmlActividad(a, 'hoy')).join('')
+    : '<li class="empty-state">Aún no has registrado nada hoy.<br>Añade tu primera actividad arriba ☝️</li>';
 
   const sum = document.getElementById('summary-hoy');
   if (delDia.length) {
@@ -758,11 +1113,12 @@ function renderTimeline(lista) {
     const ini = aMinutos(a.inicio);
     let fin = a.fin ? aMinutos(a.fin) : aMinutos(ahoraHHMM());
     if (isNaN(ini) || isNaN(fin)) return '';
-    if (fin <= ini) fin = 1440;                       // cortamos al final del día
+    if (fin <= ini) fin = 1440;
     const left  = (ini / 1440) * 100;
     const width = Math.max(((fin - ini) / 1440) * 100, 0.5);
-    const tip   = escHtml(a.texto) + ' (' + a.inicio + ' – ' + (a.fin || 'ahora') + ')';
-    return '<div class="tl-block' + (a.fin ? '' : ' running') + '" style="left:' +
+    const cat = a.categoria || 'otro';
+    const tip = escHtml(a.texto) + ' (' + a.inicio + ' – ' + (a.fin || 'ahora') + ')';
+    return '<div class="tl-block tl-' + cat + '" style="left:' +
            left.toFixed(2) + '%;width:' + width.toFixed(2) + '%" title="' + tip + '"></div>';
   }).join('');
 
@@ -771,10 +1127,10 @@ function renderTimeline(lista) {
     '<div class="tl-marks"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>';
 }
 
-/* ── HTML de una actividad ── */
 function htmlActividad(a, vista) {
   if (editandoId === a.id && editandoVista === vista) return htmlEdicion(a, vista);
 
+  const cat = a.categoria || 'otro';
   const enCurso = !a.fin;
   const dur = duracionDe(a);
   const finTxt = enCurso ? '<span class="live-dot"></span>ahora' : a.fin;
@@ -782,13 +1138,21 @@ function htmlActividad(a, vista) {
     ? '<span class="dur-live">' + formatDuracion(dur) + '</span> · en curso'
     : formatDuracion(dur);
 
+  const catHtml = cat !== 'otro'
+    ? '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>'
+    : '';
+  const notasHtml = a.notas
+    ? '<div class="act-notas">' + escHtml(a.notas) + '</div>'
+    : '';
+
   return '<li class="act-item' + (enCurso ? ' running' : '') + '"' +
          (enCurso ? ' data-running="' + a.id + '"' : '') + '>' +
     '<div class="act-top">' +
       '<span class="act-range">' + a.inicio + ' <span class="arrow">→</span> ' + finTxt + '</span>' +
       '<span class="act-dur' + (enCurso ? ' live' : '') + '">' + durTxt + '</span>' +
     '</div>' +
-    '<div class="act-text">' + escHtml(a.texto) + '</div>' +
+    '<div class="act-text">' + catHtml + escHtml(a.texto) + '</div>' +
+    notasHtml +
     '<div class="act-btns">' +
       (enCurso ? '<button class="btn-mini primary" data-action="terminar" data-id="' + a.id + '">⏹ Terminar</button>' : '') +
       '<button class="btn-mini" data-action="editar" data-id="' + a.id + '">✏️ Editar</button>' +
@@ -799,6 +1163,12 @@ function htmlActividad(a, vista) {
 
 function htmlEdicion(a, vista) {
   const p = 'edit-' + vista + '-' + a.id;
+  const cat = a.categoria || 'otro';
+
+  const opts = CATS.map(c =>
+    '<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + CATS_LABEL[c] + '</option>'
+  ).join('');
+
   return '<li class="act-item editing">' +
     '<div class="edit-form">' +
       '<input class="edit-input" type="text" id="' + p + '-texto" placeholder="Descripción" value="' + escHtml(a.texto) + '">' +
@@ -807,6 +1177,8 @@ function htmlEdicion(a, vista) {
         '<input class="edit-input" type="time" id="' + p + '-inicio" value="' + a.inicio + '">' +
         '<input class="edit-input" type="time" id="' + p + '-fin" value="' + (a.fin || '') + '">' +
       '</div>' +
+      '<select class="edit-select" id="' + p + '-cat">' + opts + '</select>' +
+      '<textarea class="edit-textarea" id="' + p + '-notas" placeholder="Notas (opcional)…" rows="2">' + escHtml(a.notas || '') + '</textarea>' +
       '<div class="edit-btns">' +
         '<button class="btn-save" data-action="guardar" data-id="' + a.id + '">Guardar</button>' +
         '<button class="btn-cancel-edit" data-action="cancelar" data-id="' + a.id + '">Cancelar</button>' +
@@ -823,7 +1195,11 @@ function renderHistorial() {
   document.getElementById('badge-hist').textContent = todas.length;
 
   const q = (document.getElementById('inp-buscar').value || '').trim().toLowerCase();
-  const filtradas = q ? todas.filter(a => a.texto.toLowerCase().includes(q)) : todas;
+  const filtradas = q
+    ? todas.filter(a =>
+        a.texto.toLowerCase().includes(q) ||
+        (a.notas || '').toLowerCase().includes(q))
+    : todas;
   const cont = document.getElementById('hist-content');
 
   if (!filtradas.length) {
@@ -837,7 +1213,6 @@ function renderHistorial() {
     if (!grupos.has(a.fecha)) grupos.set(a.fecha, []);
     grupos.get(a.fecha).push(a);
   });
-
   const fechas = Array.from(grupos.keys()).sort((x, y) => y.localeCompare(x));
 
   cont.innerHTML = fechas.map(fecha => {
@@ -854,36 +1229,125 @@ function renderHistorial() {
   }).join('');
 }
 
+/* ══════════════════════════════════════════════════
+   5. RENDER — VISTA SEMANA
+══════════════════════════════════════════════════ */
+function renderSemana() {
+  const hoyD = new Date();
+  const lunes = lunesDe(hoyD);
+  lunes.setDate(lunes.getDate() + semanaOffset * 7);
+  const domingo = new Date(lunes);
+  domingo.setDate(domingo.getDate() + 6);
+
+  document.getElementById('week-range').textContent = formatRangoSemana(lunes, domingo);
+  document.getElementById('btn-current-week').style.display = semanaOffset === 0 ? 'none' : 'block';
+
+  const inicioISO = isoDe(lunes);
+  const finISO    = isoDe(domingo);
+  const todas = cargarTodas();
+  const delSemana = todas.filter(a => a.fecha >= inicioISO && a.fecha <= finISO);
+
+  // Stats
+  const totalMin = delSemana.reduce((s, a) => s + duracionDe(a), 0);
+  let masLarga = 0;
+  delSemana.forEach(a => { const d = duracionDe(a); if (d > masLarga) masLarga = d; });
+  const promedio = totalMin / 7;
+
+  document.getElementById('week-stats').innerHTML =
+    '<div class="stat"><div class="stat-value">' + formatDuracion(totalMin) + '</div><div class="stat-label">Total</div></div>' +
+    '<div class="stat"><div class="stat-value">' + delSemana.length + '</div><div class="stat-label">' + (delSemana.length === 1 ? 'Actividad' : 'Actividades') + '</div></div>' +
+    '<div class="stat"><div class="stat-value">' + formatDuracion(Math.round(promedio)) + '</div><div class="stat-label">Media diaria</div></div>' +
+    '<div class="stat"><div class="stat-value">' + (masLarga > 0 ? formatDuracion(masLarga) : '—') + '</div><div class="stat-label">Más larga</div></div>';
+
+  // Bar chart
+  const dias = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(lunes);
+    d.setDate(d.getDate() + i);
+    dias.push({ fecha: isoDe(d), total: 0 });
+  }
+  const hoyStr = hoyISO();
+  delSemana.forEach(a => {
+    const d = dias.find(x => x.fecha === a.fecha);
+    if (d) d.total += duracionDe(a);
+  });
+  const maxTotal = Math.max.apply(null, dias.map(d => d.total).concat([1]));
+  const nombres = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+  document.getElementById('bar-chart').innerHTML = dias.map((d, i) => {
+    const pct = d.total > 0 ? Math.max((d.total / maxTotal) * 100, 3) : 0;
+    return '<div class="bar-day' + (d.fecha === hoyStr ? ' today' : '') + '">' +
+      '<div class="bar-value">' + (d.total > 0 ? formatDuracion(d.total) : '') + '</div>' +
+      '<div class="bar-col">' +
+        (pct > 0 ? '<div class="bar-fill" style="height:' + pct.toFixed(1) + '%"></div>' : '') +
+      '</div>' +
+      '<div class="bar-label">' + nombres[i] + '</div>' +
+    '</div>';
+  }).join('');
+
+  // Categorías
+  const porCat = {};
+  delSemana.forEach(a => {
+    const c = a.categoria || 'otro';
+    porCat[c] = (porCat[c] || 0) + duracionDe(a);
+  });
+  const cats = Object.keys(porCat)
+    .map(c => ({ cat: c, total: porCat[c] }))
+    .filter(x => x.total > 0)
+    .sort((a, b) => b.total - a.total);
+
+  const sec = document.getElementById('sec-cats');
+  if (!cats.length) {
+    sec.style.display = 'none';
+  } else {
+    sec.style.display = 'block';
+    document.getElementById('cat-breakdown').innerHTML = cats.map(c => {
+      const pct = (c.total / totalMin) * 100;
+      return '<div class="cat-row">' +
+        '<span class="cat-name">' + CATS_LABEL[c.cat] + '</span>' +
+        '<div class="cat-bar"><div class="cat-bar-fill" style="width:' + pct.toFixed(1) + '%;background:' + CATS_COLOR[c.cat] + '"></div></div>' +
+        '<span class="cat-time">' + formatDuracion(c.total) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+}
+
 function refrescar() {
   renderHoy();
   renderHistorial();
+  if (document.getElementById('view-semana').classList.contains('visible')) renderSemana();
 }
 
 /* ══════════════════════════════════════════════════
-   5. ACCIONES
+   6. ACCIONES
 ══════════════════════════════════════════════════ */
 function agregarActividad() {
   const inpTexto  = document.getElementById('inp-texto');
   const inpInicio = document.getElementById('inp-inicio');
   const inpFin    = document.getElementById('inp-fin');
+  const inpNotas  = document.getElementById('inp-notas');
   const chk       = document.getElementById('chk-encurso');
 
   const texto  = inpTexto.value.trim();
   const inicio = inpInicio.value;
   const fin    = chk.checked ? null : inpFin.value;
+  const notas  = inpNotas.value.trim();
 
   if (!texto)  { inpTexto.focus();  showToast('Escribe qué vas a hacer'); return; }
   if (!inicio) { inpInicio.focus(); showToast('Indica la hora de inicio'); return; }
   if (!chk.checked && !fin) { inpFin.focus(); showToast('Indica la hora de fin o marca «en curso»'); return; }
 
   const todas = cargarTodas();
-  todas.push({ id: nuevoId(), texto: texto, fecha: hoyISO(), inicio: inicio, fin: fin });
+  todas.push({
+    id: nuevoId(), texto, notas, categoria: categoriaActual,
+    fecha: hoyISO(), inicio, fin
+  });
   guardarTodas(todas);
 
-  // Encadenado: la siguiente actividad empieza cuando acabó la anterior
   setHoras(fin || ahoraHHMM());
-
   inpTexto.value = '';
+  inpNotas.value = '';
+  document.querySelector('.extra-fields').open = false;
   chk.checked = false;
   inpFin.disabled = false;
   inpTexto.focus();
@@ -908,7 +1372,6 @@ function borrarActividad(id) {
   showToast('🗑 Actividad eliminada');
 }
 
-/* ── Edición ── */
 function iniciarEdicion(id, vista) {
   editandoId = id;
   editandoVista = vista;
@@ -926,18 +1389,22 @@ function guardarEdicion(id) {
   const elFecha = document.getElementById(p + '-fecha');
   const elIni   = document.getElementById(p + '-inicio');
   const elFin   = document.getElementById(p + '-fin');
+  const elCat   = document.getElementById(p + '-cat');
+  const elNotas = document.getElementById(p + '-notas');
   if (!elTexto || !elFecha || !elIni || !elFin) return;
 
   const texto = elTexto.value.trim();
-  if (!texto)      { elTexto.focus(); showToast('La descripción no puede estar vacía'); return; }
-  if (!elFecha.value) { elFecha.focus(); showToast('Indica la fecha'); return; }
-  if (!elIni.value)   { elIni.focus();   showToast('Indica la hora de inicio'); return; }
+  if (!texto)          { elTexto.focus(); showToast('La descripción no puede estar vacía'); return; }
+  if (!elFecha.value)  { elFecha.focus(); showToast('Indica la fecha'); return; }
+  if (!elIni.value)    { elIni.focus();   showToast('Indica la hora de inicio'); return; }
 
   updateAct(id, {
     texto: texto,
     fecha: elFecha.value,
     inicio: elIni.value,
-    fin: elFin.value || null      // vaciar la hora de fin = dejarla en curso
+    fin: elFin.value || null,
+    categoria: elCat ? elCat.value : 'otro',
+    notas: elNotas ? elNotas.value.trim() : ''
   });
 
   editandoId = null;
@@ -952,13 +1419,11 @@ function cancelarEdicion() {
   refrescar();
 }
 
-/* ── Delegación de clics en las listas ── */
 function onAccion(e, vista) {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const id = btn.dataset.id;
   const accion = btn.dataset.action;
-
   if (accion === 'terminar')      terminarActividad(id);
   else if (accion === 'editar')   iniciarEdicion(id, vista);
   else if (accion === 'borrar')   borrarActividad(id);
@@ -967,7 +1432,7 @@ function onAccion(e, vista) {
 }
 
 /* ══════════════════════════════════════════════════
-   6. FORMULARIO
+   7. FORMULARIO
 ══════════════════════════════════════════════════ */
 function setHoras(inicio) {
   const ini = inicio || ahoraHHMM();
@@ -977,32 +1442,63 @@ function setHoras(inicio) {
 }
 
 /* ══════════════════════════════════════════════════
-   7. VISTAS Y ARRANQUE
+   8. NAVEGACIÓN DE VISTAS
 ══════════════════════════════════════════════════ */
-function toggleVista() {
-  const vp  = document.getElementById('view-hoy');
-  const vh  = document.getElementById('view-hist');
-  const btn = document.getElementById('btn-toggle-hist');
-  const mostrandoHist = vh.classList.contains('visible');
-
-  if (mostrandoHist) {
-    vh.classList.remove('visible');
-    vp.classList.remove('hidden');
-    btn.classList.remove('active');
-    btn.textContent = '📂 Historial';
-  } else {
-    // cerramos cualquier edición pendiente al cambiar de vista
-    if (editandoId) { editandoId = null; editandoVista = null; }
-    renderHistorial();
-    vp.classList.add('hidden');
-    vh.classList.add('visible');
-    btn.classList.add('active');
-    btn.textContent = '← Volver';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+function mostrarVista(name) {
+  if (editandoId) {
+    editandoId = null;
+    editandoVista = null;
+    refrescar();
   }
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === name);
+  });
+  document.querySelectorAll('.view').forEach(v => {
+    v.classList.toggle('visible', v.id === 'view-' + name);
+  });
+  if (name === 'semana') renderSemana();
+  if (name === 'hist')   renderHistorial();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* ── Listeners ── */
+/* ══════════════════════════════════════════════════
+   9. EXPORTAR A EXCEL
+══════════════════════════════════════════════════ */
+function exportar() {
+  if (typeof XLSX === 'undefined') {
+    showToast('❌ Librería de exportación no disponible');
+    return;
+  }
+  const todas = cargarTodas().sort((a, b) => {
+    const c = a.fecha.localeCompare(b.fecha);
+    return c !== 0 ? c : a.inicio.localeCompare(b.inicio);
+  });
+  if (!todas.length) { showToast('No hay actividades para exportar'); return; }
+
+  const datos = todas.map(a => ({
+    'Fecha':        a.fecha,
+    'Inicio':       a.inicio,
+    'Fin':          a.fin || '(en curso)',
+    'Duración':     formatDuracion(duracionDe(a)),
+    'Categoría':    CATS_LABEL[a.categoria || 'otro'],
+    'Descripción':  a.texto,
+    'Notas':        a.notas || ''
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(datos);
+  ws['!cols'] = [
+    { wch: 12 }, { wch: 8 }, { wch: 11 }, { wch: 13 },
+    { wch: 12 }, { wch: 40 }, { wch: 40 }
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Actividades');
+  XLSX.writeFile(wb, 'diario-actividades-' + hoyISO() + '.xlsx');
+  showToast('⬇ Exportado a Excel');
+}
+
+/* ══════════════════════════════════════════════════
+   10. LISTENERS
+══════════════════════════════════════════════════ */
 document.getElementById('form-nueva').addEventListener('submit', function (e) {
   e.preventDefault();
   agregarActividad();
@@ -1011,61 +1507,21 @@ document.getElementById('form-nueva').addEventListener('submit', function (e) {
 document.getElementById('list-hoy').addEventListener('click', function (e) { onAccion(e, 'hoy'); });
 document.getElementById('hist-content').addEventListener('click', function (e) { onAccion(e, 'hist'); });
 
-document.getElementById('btn-toggle-hist').addEventListener('click', toggleVista);
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function () { mostrarVista(this.dataset.view); });
+});
+
+document.getElementById('btn-export').addEventListener('click', exportar);
 
 document.getElementById('inp-buscar').addEventListener('input', renderHistorial);
 
+document.getElementById('chips-categoria').addEventListener('click', function (e) {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  this.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  categoriaActual = chip.dataset.cat;
+});
+
 document.getElementById('chk-encurso').addEventListener('change', function () {
-  const inpFin = document.getElementById('inp-fin');
-  inpFin.disabled = this.checked;
-  if (!this.checked && !inpFin.value) {
-    inpFin.value = sumarMinutos(document.getElementById('inp-inicio').value, 45);
-    finManual = false;
-  }
-});
-
-document.getElementById('inp-fin').addEventListener('input', function () { finManual = true; });
-
-document.getElementById('inp-inicio').addEventListener('change', function () {
-  if (finManual) return;
-  const sugerido = sumarMinutos(this.value, 45);
-  if (sugerido) document.getElementById('inp-fin').value = sugerido;
-});
-
-/* Enter / Escape dentro de los campos de edición */
-document.addEventListener('keydown', function (e) {
-  if (!editandoId) return;
-  if (!e.target.classList || !e.target.classList.contains('edit-input')) return;
-  if (e.key === 'Enter')  { e.preventDefault(); guardarEdicion(editandoId); }
-  if (e.key === 'Escape') { e.preventDefault(); cancelarEdicion(); }
-});
-
-/* ── Refresco del tiempo en curso (cada 30 s) ── */
-setInterval(function () {
-  document.querySelectorAll('.act-item[data-running]').forEach(function (li) {
-    if (li.dataset.running === editandoId) return;
-    const act = getAct(li.dataset.running);
-    if (!act || act.fin) return;
-    const span = li.querySelector('.dur-live');
-    if (span) span.textContent = formatDuracion(duracionDe(act));
-  });
-}, 30000);
-
-/* ── Cambio de día mientras la app está abierta ── */
-let diaActual = hoyISO();
-setInterval(function () {
-  const d = hoyISO();
-  if (d !== diaActual) {
-    diaActual = d;
-    setHeaderDate();
-    refrescar();
-  }
-}, 60000);
-
-/* ── Arranque ── */
-setHeaderDate();
-setHoras(ahoraHHMM());
-refrescar();
-</script>
-</body>
-</html>
+  const inpFin =
