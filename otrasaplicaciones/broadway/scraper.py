@@ -9,11 +9,7 @@ import json, re, time, os
 from datetime import datetime
 from urllib.request import urlopen, Request
 from urllib.parse import quote
-from html.parser import HTMLParser
 
-# La clave se lee desde la variable de entorno TMDB_API_KEY
-# En local: set TMDB_API_KEY=tu_clave  (Windows) o export TMDB_API_KEY=tu_clave (Mac/Linux)
-# En GitHub Actions: se pasa desde los Secrets del repositorio
 TMDB_API_KEY = os.environ.get('TMDB_API_KEY', '')
 
 HEADERS = {
@@ -22,6 +18,29 @@ HEADERS = {
 }
 
 ECARTELERA_URL = 'https://www.ecartelera.com/cines/497,0,1.html'
+
+# Patrones de spam a eliminar de las sinopsis
+SPAM_PATTERNS = [
+    r'[¿?][Bb]usc[ao]s?.*?[Gg]oogle[^.]*\.',
+    r'[Vv]er\s*ci?ne[ao]\s*com[^.]*\.',
+    r'[Pp]elí[ck]ulas?\s+gr[ao]tis[^.]*\.',
+    r'[Ss]eries?\s+gr[ao]tis[^.]*\.',
+    r'[Nn]o\s+lo\s+cop[ií]es[^.]*\.',
+    r'es[ck]rí?be[lL]o\s+tal\s+cual[^.]*\.',
+    r'_{2,}',
+    r'⁠',
+]
+
+def limpiar_sinopsis(texto):
+    for pat in SPAM_PATTERNS:
+        texto = re.sub(pat, '', texto, flags=re.IGNORECASE)
+    texto = re.sub(r'\s{2,}', ' ', texto).strip()
+    # Si queda texto cortado al final sin punto, lo recortamos en el último punto
+    if texto and texto[-1] not in '.!?»"':
+        ultimo_punto = max(texto.rfind('.'), texto.rfind('!'), texto.rfind('?'))
+        if ultimo_punto > len(texto) // 2:
+            texto = texto[:ultimo_punto + 1]
+    return texto
 
 def get_html(url, retries=3):
     for i in range(retries):
@@ -55,7 +74,6 @@ def parse_ecartelera(html):
 
     for block in blocks[1:]:
 
-        # Título
         t_match = re.search(r'class="tit"[^>]*>.*?<a[^>]+href="([^"]+)"[^>]*>([^<]+)</a>', block, re.DOTALL)
         if not t_match:
             continue
@@ -66,11 +84,9 @@ def parse_ecartelera(html):
             continue
         seen.add(titulo)
 
-        # Póster
         img_match = re.search(r'<img[^>]+src="([^"]+/carteles/[^"]+_mini\.jpg)"', block, re.IGNORECASE)
         poster = img_match.group(1).replace('_mini.jpg', '_large.jpg') if img_match else ''
 
-        # Director
         dir_block = re.search(r'class="dir"[^>]*>(.*?)</p>', block, re.DOTALL)
         if dir_block:
             directores = re.findall(r'<a[^>]+title="([^"]+)"', dir_block.group(1))
@@ -78,10 +94,8 @@ def parse_ecartelera(html):
         else:
             director = 'Desconocido'
 
-        # Horarios
         horarios = list(dict.fromkeys(re.findall(r'data-session-time="(\d{1,2}:\d{2})"', block)))
 
-        # Tags
         tags = []
         if re.search(r'\bVOSE\b', block, re.I): tags.append('VOSE')
         if '+18' in block: tags.append('+18')
@@ -110,16 +124,15 @@ def fetch_tmdb(titulo):
         if not data.get('results'):
             return None
 
-        movie = data['results'][0]
+        movie    = data['results'][0]
         movie_id = movie['id']
 
-        # Detalle completo
         url_detail = f'https://api.themoviedb.org/3/movie/{movie_id}?api_key={TMDB_API_KEY}&language=es-ES'
         detail = get_json(url_detail)
 
         rating     = round(detail.get('vote_average', 0), 1)
         votos      = str(detail.get('vote_count', 0))
-        sinopsis   = detail.get('overview', '')[:500]
+        sinopsis   = limpiar_sinopsis(detail.get('overview', '')[:600])
         orig_title = detail.get('original_title', '')
         generos    = [g['name'] for g in detail.get('genres', [])]
         genero     = ' / '.join(generos[:2]) if generos else ''
@@ -150,6 +163,10 @@ def fetch_tmdb(titulo):
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
+    if not TMDB_API_KEY:
+        print('ERROR: variable de entorno TMDB_API_KEY no definida.')
+        return
+
     print(f'Scraping eCartelera: {ECARTELERA_URL}')
     html = get_html(ECARTELERA_URL)
 
@@ -162,29 +179,21 @@ def main():
         tmdb = fetch_tmdb(m['titulo'])
         time.sleep(0.5)
 
-        rating   = tmdb['rating']   if tmdb else 0
-        votos    = tmdb['votos']    if tmdb else 'Sin datos'
-        sinopsis = tmdb['sinopsis'] if tmdb else ''
-        val      = tmdb['valoracionGeneral'] if tmdb else 'Sin valoración disponible aún.'
-        url      = tmdb['url']      if tmdb else 'https://www.themoviedb.org'
-        orig     = tmdb['originalTitle'] if tmdb else ''
-        genero   = tmdb['genero']   if tmdb else ''
-
         result.append({
             'id': str(i + 1),
             'titulo': m['titulo'],
-            'originalTitle': orig,
+            'originalTitle': tmdb['originalTitle'] if tmdb else '',
             'director': m['director'],
-            'genero': genero,
+            'genero': tmdb['genero'] if tmdb else '',
             'tags': m['tags'],
             'horarios': m['horarios'],
             'poster': m['poster'],
             'filmaffinity': {
-                'rating': rating,
-                'votos': votos,
-                'sinopsis': sinopsis,
-                'valoracionGeneral': val,
-                'url': url,
+                'rating':           tmdb['rating']           if tmdb else 0,
+                'votos':            tmdb['votos']            if tmdb else 'Sin datos',
+                'sinopsis':         tmdb['sinopsis']         if tmdb else '',
+                'valoracionGeneral':tmdb['valoracionGeneral']if tmdb else 'Sin valoración disponible aún.',
+                'url':              tmdb['url']              if tmdb else 'https://www.themoviedb.org',
             }
         })
 
