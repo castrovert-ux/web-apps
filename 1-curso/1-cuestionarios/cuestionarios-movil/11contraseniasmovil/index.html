@@ -47,13 +47,12 @@ main{flex:1;overflow:auto;padding:clamp(16px,3vh,32px) clamp(14px,4vw,56px)}
 .badge-ok{background:rgba(37,211,102,.22);color:#8ff0b6}
 .badge-bad{background:rgba(255,107,107,.22);color:#ffb3b3}
 .work{margin-top:22px;padding:18px;border:1px solid rgba(37,211,102,.35);border-radius:16px;background:rgba(37,211,102,.055)}
-.work h3{margin:0 0 8px;font-size:1.05em}
-.work p{margin:6px 0 12px}
-.feedback{font-weight:800;margin:0 0 10px;min-height:1.5em;line-height:1.45}
+.feedback{font-weight:800;margin:0;min-height:1.5em;line-height:1.45}
 .feedback.ok{color:#6ee7a2}
 .feedback.bad{color:#ff9b9b}
 .feedback.show{color:var(--c3)}
 .row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.row:empty{display:none}
 footer{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px clamp(14px,3vw,40px);border-top:1px solid var(--border);background:rgba(10,22,40,.85)}
 footer button{min-width:110px}
 .next{background:linear-gradient(135deg,var(--c3),#f59e0b);color:#172033;border:0}
@@ -158,6 +157,7 @@ function optionClass(i,x,st){
     if(i===x.ans) return 'correct';
     if(i===st.selected) return 'wrong';
   }
+  if(st.status==='pending' && st.attempts>0 && i===st.selected) return 'wrong';
   return '';
 }
 function optBadge(i,x,st){
@@ -166,22 +166,22 @@ function optBadge(i,x,st){
     if(i===x.ans) return '<em class="badge-ok">✓ Correcta</em>';
     if(i===st.selected) return '<em class="badge-bad">✗ Tu respuesta</em>';
   }
+  if(st.status==='pending' && st.attempts>0 && i===st.selected) return '<em class="badge-bad">✗ Incorrecta</em>';
   return '';
 }
 function feedbackInfo(st,x){
   if(st.status==='correct') return {cls:'ok',html:'¡Correcto! Respuesta acertada.'};
-  if(st.status==='revealed') return {cls:'show',html:'La respuesta correcta es: <b>«'+esc(x.opts[x.ans])+'»</b>. Lee la explicación de la guía justo arriba.'};
-  if(st.attempts>0) return {cls:'bad',html:'Respuesta incorrecta. Puedes intentarlo de nuevo o consultar la respuesta correcta.'};
-  return {cls:'',html:'Selecciona una respuesta y pulsa Confirmar.'};
+  if(st.status==='revealed') return {cls:'show',html:'La respuesta correcta es: <b>«'+esc(x.opts[x.ans])+'»</b>.'};
+  if(st.attempts>0) return {cls:'bad',html:'Respuesta incorrecta. Elige otra opción o consulta la solución.'};
+  return {cls:'',html:'Toca una opción para responder.'};
 }
 function workButtons(st){
   if(st.status!=='pending'){
     const last=current===P.length-1;
     return '<button id="advance" class="next">'+(last?'Ver resultados →':'Siguiente pregunta →')+'</button>';
   }
-  let html='<button id="confirm">Confirmar respuesta</button>';
-  if(st.attempts>0) html+='<button id="reveal">Ver la respuesta correcta</button>';
-  return html;
+  if(st.attempts>0) return '<button id="reveal">Ver la respuesta correcta</button>';
+  return '';
 }
 
 function render(){
@@ -218,24 +218,24 @@ function render(){
   $('main').scrollTop=0;
   document.title=(current+1)+'. '+x.t+' · Bloqueo del móvil y contraseñas seguras';
 
-  const conf=$('confirm');
-  if(conf) conf.onclick=onConfirm;
   const rev=$('reveal');
   if(rev) rev.onclick=()=>{state[current].status='revealed';render();};
   const adv=$('advance');
   if(adv) adv.onclick=()=>{ if(current===P.length-1) openResults(); else go(current+1); };
 }
 
-function onConfirm(){
+/* Evaluación instantánea: se dispara al elegir una opción */
+$('practice').addEventListener('change', e=>{
+  const input=e.target;
+  if(!input || input.name!=='q') return;
+  const chosen=parseInt(input.value,10);
+  onSelect(chosen);
+});
+
+function onSelect(chosen){
   const x=P[current], st=state[current];
-  const sel=document.querySelector('input[name="q"]:checked');
-  if(!sel){
-    const fb=$('feedback');
-    fb.className='feedback bad';
-    fb.innerHTML='Por favor, marca una opción antes de confirmar.';
-    return;
-  }
-  const chosen=parseInt(sel.value,10);
+  if(st.status!=='pending') return;
+  if(chosen===st.selected) return;
   st.selected=chosen;
   if(chosen===x.ans){
     st.status='correct';
@@ -298,7 +298,6 @@ $('all').onclick=()=>{
 };
 $('results').onclick=openResults;
 
-/* Delegación global: cierra paneles y salta a preguntas */
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-close]')){closePanels();return;}
   const b=e.target.closest('[data-go]');
