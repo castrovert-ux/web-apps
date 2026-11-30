@@ -1,396 +1,325 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quiz: Bloqueo del móvil y contraseñas seguras</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1628">
+<title>Bloqueo del móvil y contraseñas seguras</title>
 <style>
-  :root {
-    --c1: #217346; --c2: #1a5c38; --c3: #FFD93D; --c4: #FF6B6B;
-    --c5: #6BCB77; --bg: #0a1628; --card: #111d35; --text: #FFFFFE; --sub: #8a9bbf;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { font-size: calc(16px * var(--k, 1)); }
-  body {
-    font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text);
-    height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center;
-  }
-
-  .bg-blobs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-  .blob {
-    position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.15;
-    animation: float 14s ease-in-out infinite alternate;
-  }
-  .blob:nth-child(1) { width: 550px; height: 550px; background: var(--c1); top: -120px; left: -100px; }
-  .blob:nth-child(2) { width: 400px; height: 400px; background: var(--c4); bottom: -100px; right: -80px; animation-delay: -5s; }
-  .blob:nth-child(3) { width: 320px; height: 320px; background: var(--c3); top: 45%; left: 55%; animation-delay: -9s; }
-
-  @keyframes float { from { transform: translate(0,0); } to { transform: translate(25px, 18px); } }
-
-  .container { 
-    position: relative; z-index: 1; 
-    width: 100%; max-width: 800px; 
-    height: 100vh; max-height: 100vh; 
-    display: flex; flex-direction: column; 
-    padding: 2vh 20px; 
-  }
-
-  .header { text-align: center; margin-bottom: 2vh; flex-shrink: 0; }
-  .badge {
-    display: inline-block; background: linear-gradient(135deg, var(--c1), var(--c2));
-    color: #fff; font-weight: 800; font-size: clamp(0.7rem, 1.5vh, 0.8rem); letter-spacing: 2px;
-    text-transform: uppercase; padding: 0.6vh 12px; border-radius: 100px; margin-bottom: 1vh;
-  }
-  h1 {
-    font-family: 'Fredoka One', cursive; font-size: clamp(1.4rem, 4vh, 2.2rem);
-    background: linear-gradient(135deg, var(--c1), var(--c3), var(--c4));
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5vh;
-  }
-
-  #quiz-area { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-
-  .progress-wrap { margin-bottom: 2vh; flex-shrink: 0; }
-  .progress-label { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; color: var(--sub); margin-bottom: 8px; }
-  .progress-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
-  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--c1), var(--c3)); width: 0%; transition: width 0.4s ease; }
-
-  .question-card {
-    background: var(--card); border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 20px; padding: 3vh; margin-bottom: 2vh;
-    animation: fadeIn 0.35s ease;
-    display: flex; flex-direction: column; flex: 1; min-height: 0;
-  }
-
-  .q-type-badge {
-    display: inline-flex; font-size: clamp(0.65rem, 1.2vh, 0.75rem); font-weight: 800; text-transform: uppercase;
-    padding: 4px 12px; border-radius: 100px; margin-bottom: 1vh;
-    background: rgba(33,115,70,0.2); color: #4ade80; flex-shrink: 0; align-self: flex-start;
-  }
-
-  .q-number { font-size: clamp(0.75rem, 1.5vh, 0.85rem); color: var(--sub); font-weight: 700; margin-bottom: 0.5vh; flex-shrink: 0; }
-  .q-text { font-size: clamp(1rem, 2.2vh, 1.2rem); font-weight: 700; line-height: 1.3; margin-bottom: 2vh; flex-shrink: 0; }
-
-  .options { 
-    display: flex; flex-direction: column; gap: 1vh; 
-    overflow-y: auto; flex: 1; padding-right: 10px; 
-  }
-  
-  .options::-webkit-scrollbar { width: 6px; }
-  .options::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
-  .options::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
-  .options::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
-
-  .option-btn {
-    background: rgba(255,255,255,0.04); border: 2px solid rgba(255,255,255,0.08);
-    border-radius: 12px; padding: 1.5vh 15px; color: var(--text);
-    font-size: clamp(0.9rem, 2vh, 1rem); font-weight: 600; text-align: left; cursor: pointer;
-    display: flex; align-items: center; gap: 10px; transition: 0.2s; flex-shrink: 0;
-  }
-  .option-btn:hover:not(:disabled) { background: rgba(33,115,70,0.15); border-color: var(--c1); transform: translateX(5px); }
-  .option-btn:disabled { cursor: default; }
-  .option-letter {
-    width: 26px; height: 26px; border-radius: 6px; background: rgba(255,255,255,0.08);
-    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; flex-shrink: 0;
-  }
-
-  .option-btn.correct { background: rgba(33,115,70,0.3); border-color: var(--c1); }
-  .option-btn.wrong { background: rgba(255,107,107,0.2); border-color: var(--c4); }
-
-  .feedback { display: none; margin-top: 1.5vh; padding: 1.5vh; border-radius: 12px; font-weight: 700; font-size: clamp(0.85rem, 1.8vh, 0.95rem); line-height: 1.4; animation: fadeIn 0.3s ease; flex-shrink: 0; }
-  .feedback.correct-fb { display: block; background: rgba(33,115,70,0.2); color: var(--c5); border: 1px solid var(--c1); }
-  .feedback.wrong-fb { display: block; background: rgba(255,107,107,0.15); color: var(--c4); border: 1px solid var(--c4); }
-
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-  .btn-next {
-    display: none; width: 100%; max-width: 220px; margin: 0 0 0 auto;
-    padding: 1.5vh; border-radius: 12px; border: none; font-weight: 800; font-family: inherit;
-    background: linear-gradient(135deg, var(--c3), #f59e0b); color: #0a1628; cursor: pointer;
-    transition: 0.2s; flex-shrink: 0; font-size: clamp(0.9rem, 2vh, 1rem);
-  }
-  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,217,61,0.25); }
-
-  .results { display: none; text-align: center; animation: fadeIn 0.4s ease; flex-direction: column; justify-content: center; align-items: center; flex: 1; }
-  .score-circle {
-    width: clamp(110px, 20vh, 150px); height: clamp(110px, 20vh, 150px); border-radius: 50%; border: 8px solid var(--c1);
-    display: flex; align-items: center; justify-content: center; margin: 2vh auto;
-    font-size: clamp(1.8rem, 4vh, 2.2rem); font-family: 'Fredoka One'; flex-direction: column; line-height: 1.1;
-  }
-  .score-circle small { font-family: 'Nunito'; font-size: clamp(0.7rem, 1.5vh, 0.9rem); color: var(--sub); font-weight: 700; }
-  .hidden { display: none !important; }
-
-  .result-sub { color: var(--sub); font-weight: 700; margin-top: 1vh; font-size: clamp(0.85rem, 1.8vh, 1rem); }
-  .btn-restart { margin-top: 3vh; cursor: pointer; border: none; font-family: inherit; font-size: clamp(0.9rem, 2vh, 1rem); padding: 1.5vh 20px; }
+:root{--c1:#25D366;--c2:#128C7E;--c3:#FFD93D;--c4:#FF6B6B;--bg:#0a1628;--card:#111d35;--text:#fffffe;--sub:#a8b7d5;--soft:rgba(255,255,255,.045);--border:rgba(255,255,255,.12);--scale:1}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:calc(clamp(16px,.75rem + .65vw,23px)*var(--scale))/1.5 "Segoe UI",Arial,sans-serif}
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.13}
+.b1{width:450px;height:450px;background:var(--c1);top:-130px;left:-100px}
+.b2{width:400px;height:400px;background:var(--c4);right:-120px;bottom:-120px}
+.b3{width:320px;height:320px;background:var(--c3);left:55%;top:45%}
+header,main,footer{position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px clamp(16px,3vw,40px);border-bottom:1px solid var(--border)}
+.brand{flex:1 1 280px}
+.badge{display:inline-block;border-radius:99px;padding:4px 13px;background:linear-gradient(135deg,var(--c1),var(--c2));font-size:.68em;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.brand h1{margin:5px 0 0;font-size:1.45em;line-height:1.15;color:var(--c3)}
+.tools{display:flex;flex-wrap:wrap;gap:7px}
+button{font:inherit;font-size:.82em;font-weight:750;color:var(--text);background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:8px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--c1);background:rgba(37,211,102,.12)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+main{flex:1;overflow:auto;padding:clamp(16px,3vh,32px) clamp(14px,4vw,56px)}
+.practice{max-width:1000px;margin:auto;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:clamp(18px,3vw,36px)}
+.heading{display:flex;gap:18px;align-items:flex-start;padding:18px 20px;border-radius:18px;background:linear-gradient(135deg,rgba(37,211,102,.12),rgba(255,217,61,.06));border:1px solid rgba(37,211,102,.3)}
+.num{font-size:clamp(2em,1.6em + 1.2vw,2.8em);line-height:1;font-weight:900;color:var(--c1);min-width:1em;text-align:right;flex:0 0 auto}
+.qtext{flex:1;min-width:0}
+.heading h2{font-size:clamp(1.15em,.95em + .8vw,1.55em);line-height:1.25;margin:0;text-wrap:balance}
+.objective{margin:8px 0 0;color:var(--sub);font-weight:600}
+.tip{padding:16px 18px;background:rgba(255,217,61,.1);border:2px solid rgba(255,217,61,.35);border-radius:14px;margin:20px 0;font-size:1.02em;line-height:1.55}
+.tip strong{color:var(--c3)}
+.steps{display:flex;flex-direction:column;gap:12px;margin:22px 0}
+.steps label{padding:14px 16px;border:1px solid var(--border);border-radius:13px;background:var(--soft);display:flex;gap:14px;align-items:flex-start;cursor:pointer;transition:all .2s}
+.steps label:hover{border-color:var(--c1);background:rgba(37,211,102,.05)}
+.steps label input{accent-color:var(--c1);transform:scale(1.3);margin-top:6px;cursor:pointer;flex:0 0 auto}
+.steps label span{flex:1;min-width:0}
+.steps label.locked{cursor:default}
+.steps label.locked:hover{border-color:var(--border);background:var(--soft)}
+.steps label.correct{border-color:var(--c1);background:rgba(37,211,102,.16)}
+.steps label.wrong{border-color:var(--c4);background:rgba(255,107,107,.12)}
+.badge-ok,.badge-bad{font-style:normal;font-size:.72em;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap;align-self:center;flex:0 0 auto}
+.badge-ok{background:rgba(37,211,102,.22);color:#8ff0b6}
+.badge-bad{background:rgba(255,107,107,.22);color:#ffb3b3}
+.work{margin-top:22px;padding:18px;border:1px solid rgba(37,211,102,.35);border-radius:16px;background:rgba(37,211,102,.055)}
+.work h3{margin:0 0 8px;font-size:1.05em}
+.work p{margin:6px 0 12px}
+.feedback{font-weight:800;margin:0 0 10px;min-height:1.5em;line-height:1.45}
+.feedback.ok{color:#6ee7a2}
+.feedback.bad{color:#ff9b9b}
+.feedback.show{color:var(--c3)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+footer{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px clamp(14px,3vw,40px);border-top:1px solid var(--border);background:rgba(10,22,40,.85)}
+footer button{min-width:110px}
+.next{background:linear-gradient(135deg,var(--c3),#f59e0b);color:#172033;border:0}
+.progress{flex:1;min-width:100px;text-align:center;color:var(--sub);font-size:.85em;font-weight:800}
+.bar{height:7px;max-width:350px;margin:5px auto 0;background:var(--border);border-radius:20px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c1),var(--c3));transition:width .25s}
+.panel{display:none;position:fixed;inset:0;z-index:10;background:rgba(4,10,22,.92);overflow:auto;padding:22px}
+.panel.open{display:block}
+.panelbox{max-width:900px;margin:auto;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px}
+.paneltop{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.panel h2{margin:0;color:var(--c1)}
+.index{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:15px}
+.index button{text-align:left}
+.index .current{border-color:var(--c1);background:rgba(37,211,102,.13)}
+.index b{display:inline-grid;place-items:center;margin-right:8px;width:28px;height:28px;border-radius:8px;background:var(--soft)}
+.small{font-size:.85em;color:var(--sub)}
+.score{display:flex;align-items:baseline;gap:14px;margin:18px 0 4px;flex-wrap:wrap}
+.scorenum{font-size:2.8em;font-weight:900;color:var(--c1);line-height:1}
+.scorelabel{color:var(--sub);font-weight:700}
+.scoremeta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.chip{font-size:.8em;font-weight:800;padding:5px 11px;border-radius:99px;border:1px solid var(--border);background:var(--soft)}
+.chip.ok{color:#8ff0b6;border-color:rgba(37,211,102,.45)}
+.chip.show{color:var(--c3);border-color:rgba(255,217,61,.45)}
+.chip.pend{color:var(--sub)}
+.reslist{display:flex;flex-direction:column;gap:7px;margin:6px 0 20px}
+.reslist button{display:flex;align-items:center;gap:11px;text-align:left;width:100%}
+.reslist .ico{width:24px;text-align:center;font-size:1.05em;flex:0 0 auto}
+.reslist .rtext{flex:1;font-size:.92em;line-height:1.3}
+@media(max-width:600px){
+  header{align-items:flex-start}
+  .heading{gap:12px;padding:14px 15px}
+  .num{font-size:2em}
+  .heading h2{font-size:1.15em}
+  .steps label{padding:12px 13px;gap:11px}
+  .tip{font-size:.98em;padding:14px}
+  footer button{min-width:0;padding:8px}
+  .reslist .rtext{font-size:.85em}
+  .scorenum{font-size:2.3em}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<header>
+  <div class="brand"><span class="badge">📱 Cuestionario interactivo</span><h1>Bloqueo del móvil y contraseñas seguras</h1></div>
+  <div class="tools">
+    <button id="all">Todas las preguntas</button>
+    <button id="results">Resultados</button>
+    <button id="smaller" aria-label="Reducir letra">A−</button>
+    <button id="bigger" aria-label="Aumentar letra">A+</button>
+    <button id="full">Pantalla completa</button>
+  </div>
+</header>
+<main id="main"><article class="practice" id="practice" aria-live="polite"></article></main>
+<footer>
+  <button id="prev">← Anterior</button>
+  <div class="progress"><span id="count"></span><div class="bar"><i id="fill"></i></div></div>
+  <button class="next" id="next">Siguiente →</button>
+</footer>
 
-<div class="bg-blobs">
-  <div class="blob"></div><div class="blob"></div><div class="blob"></div>
+<div class="panel" id="listPanel" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+  <div class="panelbox">
+    <div class="paneltop"><h2 id="listTitle">Índice de preguntas</h2><button data-close>Cerrar</button></div>
+    <div class="index" id="index"></div>
+  </div>
 </div>
 
-<div class="container">
-  <div class="header">
-    <div class="badge" id="quiz-badge">🔐 Curso de Móvil</div>
-    <h1 id="quiz-title">Bloqueo del móvil y contraseñas seguras</h1>
-  </div>
-
-  <div id="quiz-area">
-    <div class="progress-wrap">
-      <div class="progress-label">
-        <span id="prog-label">Pregunta 1 de 10</span>
-        <span id="prog-score">⭐ 0 pts</span>
-      </div>
-      <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
-    </div>
-
-    <div class="question-card">
-      <div class="q-type-badge" id="q-type">🎯 Opción múltiple</div>
-      <div class="q-number" id="q-number">Cargando...</div>
-      <div class="q-text" id="q-text"></div>
-      <div id="q-options" class="options"></div>
-      <div id="q-feedback" class="feedback"></div>
-    </div>
-    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
-  </div>
-
-  <div class="results" id="results">
-    <div style="font-size: 4rem;" id="result-emoji">🏆</div>
-    <div class="score-circle" id="score-num">0/10</div>
-    <h2 id="result-msg"></h2>
-    <p class="result-sub" id="result-sub"></p>
-    <button class="badge btn-restart" onclick="restartQuiz()">🔄 Reiniciar Quiz</button>
+<div class="panel" id="resultsPanel" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="panelbox">
+    <div class="paneltop"><h2 id="resTitle">Resultados</h2><button data-close>Cerrar</button></div>
+    <div id="resultsBody"></div>
   </div>
 </div>
 
 <script>
-const questions = [
-  {
-    "q": "Desbloqueas el móvil siempre con tu huella dactilar, así que nunca usas el PIN. Hoy se te apaga por falta de batería y, al encenderlo de nuevo, te pide el PIN. ¿Por qué ocurre esto?",
-    "options": [
-      "Porque el sensor de huella se ha desconfigurado al apagarse",
-      "Porque el móvil siempre pide el PIN tras reiniciarse por seguridad",
-      "Porque la batería debe superar el 20 % para activar la huella"
-    ],
-    "correct": 1,
-    "expl": "Aunque uses huella o reconocimiento facial a diario, el teléfono siempre exige el PIN después de reiniciarlo y en determinadas situaciones."
-  },
-  {
-    "q": "Según la 'Regla de oro' de las contraseñas, ¿qué dos servicios NUNCA deben compartir la misma clave?",
-    "options": [
-      "Tu red social favorita y tu tienda online habitual",
-      "Tu correo electrónico y tu banco",
-      "Tu cuenta de Google y el PIN de bloqueo de pantalla"
-    ],
-    "correct": 1,
-    "expl": "Si alguien logra entrar en tu correo electrónico, podría usarlo para recuperar y cambiar las contraseñas de otros servicios como tu banco."
-  },
-  {
-    "q": "Un desconocido accede a tu cuenta de Google en otro dispositivo. ¿Qué peligro adicional corres más allá de que lea tus correos?",
-    "options": [
-      "Puede ver todas las contraseñas guardadas en tu Gestor de contraseñas",
-      "Puede cambiar el PIN numérico de la tarjeta SIM de tu teléfono",
-      "Puede desactivar el bloqueo automático de la pantalla de tu móvil"
-    ],
-    "correct": 0,
-    "expl": "Tu cuenta de Google da acceso directo a las contraseñas que tienes guardadas en el navegador y en el móvil, por lo que protegerla es fundamental."
-  },
-  {
-    "q": "Quieres cambiar tu actual patrón de desbloqueo (una 'L' muy sencilla) por un PIN de 6 cifras. ¿Qué te pedirá el móvil antes de dejarte elegir el nuevo método?",
-    "options": [
-      "El código PUK de tu tarjeta SIM",
-      "Tu clave o patrón actual para confirmar que eres tú",
-      "La contraseña de tu cuenta de correo electrónico"
-    ],
-    "correct": 1,
-    "expl": "Al entrar en Ajustes > Seguridad > Bloqueo de pantalla, el sistema solicita introducir tu clave actual antes de permitirte cambiarla."
-  },
-  {
-    "q": "Tienes que crear una contraseña nueva y quieres aplicar el 'truco de las palabras'. ¿Cuál de estas opciones sigue mejor la recomendación?",
-    "options": [
-      "Carlos-1968-Madrid (tu nombre, año y ciudad)",
-      "Nube-Cuchara-Río-47 (palabras sin relación entre sí y un número)",
-      "Sol-Luna-Estrella-1234 (palabras relacionadas y números seguidos)"
-    ],
-    "correct": 1,
-    "expl": "Combinar palabras largas que no tengan relación entre sí (como Nube-Cuchara-Río-47) crea una clave difícil de adivinar y fácil de recordar."
-  },
-  {
-    "q": "Si tu teléfono permite registrar más de una huella dactilar, ¿qué es lo más recomendable para el día a día?",
-    "options": [
-      "Registrar dos dedos distintos tuyos, como el pulgar y el índice",
-      "Registrar el mismo dedo dos veces para que lo lea más rápido",
-      "Registrar tu dedo y el de un amigo por si pierdes el móvil"
-    ],
-    "correct": 0,
-    "expl": "Registrar dos dedos distintos propios (por ejemplo, pulgar e índice) te facilita desbloquear el móvil cómodamente en distintas posturas."
-  },
-  {
-    "q": "Estás en una sala de espera y necesitas consultar una clave guardada en el Gestor de contraseñas de Chrome. Pulsas en la cuenta y ves el icono del ojo (👁️). ¿Qué ocurre al pulsarlo?",
-    "options": [
-      "La contraseña aparece directamente durante 2 segundos y se borra",
-      "El móvil te pide tu huella o PIN antes de mostrarla para comprobar que eres tú",
-      "Cualquiera que coja tu móvil puede pulsar el ojo y verla sin comprobaciones"
-    ],
-    "correct": 1,
-    "expl": "Antes de mostrar la contraseña tras pulsar el ojo, el móvil comprueba tu identidad con huella o PIN. Aun así, evita consultarla delante de desconocidos."
-  },
-  {
-    "q": "Si decides apuntar tus contraseñas en una libreta de papel porque te da más tranquilidad, puedes guardarla dentro de la funda del móvil para tenerla siempre a mano.",
-    "options": [
-      "Verdadero",
-      "Falso"
-    ],
-    "correct": 1,
-    "type": "boolean",
-    "expl": "Falso. Si pierdes el móvil o te lo roban, se llevarán también tus claves. Guárdala siempre en un lugar seguro de casa, nunca junto al teléfono."
-  },
-  {
-    "q": "Acabas de mirar un mensaje en la calle y guardas el móvil en el bolsillo sin pulsar el botón lateral. ¿Qué ajuste sirve de respaldo si un día te olvidas de bloquearlo?",
-    "options": [
-      "Activar el modo avión antes de guardarlo",
-      "Configurar el bloqueo automático de pantalla tras 30 segundos o 1 minuto",
-      "Bajar el brillo de la pantalla al mínimo"
-    ],
-    "correct": 1,
-    "expl": "El bloqueo automático apaga y bloquea la pantalla tras 30 segundos o 1 minuto de inactividad, protegiéndote si te despistas al guardarlo."
-  },
-  {
-    "q": "En cuanto al desbloqueo por reconocimiento facial en teléfonos móviles, ¿qué indica la guía?",
-    "options": [
-      "Es siempre más seguro que el PIN de 6 cifras en cualquier teléfono",
-      "Su seguridad depende del modelo de móvil; en caso de duda, es mejor usar huella o PIN",
-      "Funciona exactamente igual de bien a oscuras que con luz del día"
-    ],
-    "correct": 1,
-    "expl": "La seguridad del reconocimiento facial varía según el modelo de teléfono. En caso de duda, es preferible utilizar la huella dactilar o el PIN."
-  }
+const P=[
+{t:"La llave del móvil",o:"¿Qué debe hacer tu teléfono antes de dejarse utilizar?",opts:["Nada especial: basta con deslizar el dedo por la pantalla para entrar.","Debe pedir siempre una clave antes de dejarse utilizar.","Solo debe pedir clave si el móvil está conectado a internet."],ans:1,f:"Tu teléfono debe pedir siempre una clave antes de dejarse utilizar. Nunca lo dejes sin bloqueo, permitiendo que cualquiera pueda acceder simplemente deslizando el dedo por la pantalla."},
+{t:"El PIN recomendado",o:"¿Qué PIN conviene utilizar siempre que sea posible?",opts:["Un PIN de 6 cifras, evitando fechas de nacimiento y números consecutivos.","Un PIN de 4 cifras con tu fecha de nacimiento, porque así no se te olvida.","Un PIN de 3 cifras repetidas, porque es más rápido de escribir."],ans:0,f:"El PIN es el método recomendado. Siempre que sea posible, utiliza 6 cifras y evita fechas de nacimiento, números consecutivos o combinaciones fáciles de adivinar."},
+{t:"El patrón",o:"Al elegir un patrón para desbloquear el móvil, ¿qué conviene evitar?",opts:["Dibujos demasiado sencillos, como una L o una Z.","Dibujos que unan más de cuatro puntos.","Dibujos que cambies cada cierto tiempo."],ans:0,f:"El patrón consiste en dibujar una figura uniendo puntos con el dedo. Evita dibujos demasiado sencillos, como una L o una Z, porque son los primeros que se prueban."},
+{t:"Huella dactilar",o:"¿Qué consejo da la guía sobre la huella dactilar?",opts:["Registrar un solo dedo para no confundir al móvil.","Registrar dos dedos distintos, por ejemplo el pulgar y el índice.","No usarla nunca, porque es menos segura que el patrón."],ans:1,f:"La huella es cómoda y rápida. Si tu móvil lo permite, puedes registrar dos dedos distintos (por ejemplo, el pulgar y el índice), así podrás desbloquear con cualquiera de ellos."},
+{t:"Reconocimiento facial",o:"¿Qué hay que tener en cuenta con el reconocimiento facial?",opts:["Que es igual de seguro en todos los modelos de móvil.","Que su seguridad depende del modelo; en caso de duda es preferible la huella o el PIN.","Que sustituye definitivamente al PIN, así que ya no hace falta recordarlo."],ans:1,f:"El reconocimiento facial permite desbloquear el teléfono mostrando tu cara, pero su seguridad depende del modelo de móvil. En caso de duda, es preferible utilizar la huella o el PIN."},
+{t:"El PIN que no debes olvidar",o:"Aunque uses la huella o el reconocimiento facial, ¿cuándo te pedirá el móvil el PIN?",opts:["Después de reiniciarlo y en determinadas situaciones.","Nunca: una vez configurada la huella, el PIN deja de usarse.","Solo cuando la batería está por debajo del 10 %."],ans:0,f:"¡IMPORTANTE! Aunque utilices la huella o el reconocimiento facial, el móvil te pedirá el PIN después de reiniciarlo y en determinadas situaciones. No lo olvides."},
+{t:"Contraseñas que hay que evitar",o:"¿Cuál de estas contraseñas NO deberías utilizar?",opts:["Nube-Cuchara-Río-47","123456","Una combinación larga de palabras sin relación entre sí"],ans:1,f:"Evita tu nombre o el de tus familiares, fechas de nacimiento, números sencillos como 123456 y usar la misma contraseña para todas tus cuentas."},
+{t:"El truco de las palabras",o:"¿En qué consiste el truco de las palabras para crear contraseñas?",opts:["En combinar varias palabras que no tengan relación entre sí, como Nube-Cuchara-Río-47.","En usar el nombre de tu mascota seguido de tu año de nacimiento.","En escribir la misma palabra dos veces y añadir un punto al final."],ans:0,f:"Una buena forma de crear una contraseña fácil de recordar es combinar varias palabras que no tengan relación entre sí. Por ejemplo: Nube-Cuchara-Río-47. Es una combinación larga y difícil de adivinar."},
+{t:"La regla de oro",o:"¿Por qué el correo electrónico y el banco deben tener contraseñas diferentes?",opts:["Porque las páginas del banco no admiten contraseñas largas.","Porque si alguien consigue acceder a tu correo, podría intentar utilizarlo para recuperar las contraseñas de otros servicios.","Porque hay que cambiar obligatoriamente la contraseña del banco cada mes."],ans:1,f:"Regla de oro: tu correo electrónico y tu banco deben tener contraseñas diferentes. Si alguien consigue acceder a tu correo, podría intentar utilizarlo para recuperar las contraseñas de otros servicios."},
+{t:"Longitud de la contraseña",o:"Según la guía, ¿qué es mejor para una contraseña?",opts:["Que sea corta y fácil de teclear en el móvil.","Cuanto más larga sea, mejor.","Que tenga exactamente 8 caracteres, ni más ni menos."],ans:1,f:"Cuanto más larga sea una contraseña, mejor. Además, no utilices información personal que otras personas puedan conocer, adapta la contraseña a los requisitos de cada página y usa contraseñas diferentes para tus cuentas importantes."},
+{t:"Dónde se guardan tus contraseñas",o:"¿Qué herramienta del móvil puede guardar tus contraseñas de forma segura?",opts:["La galería de fotos, guardando una captura de pantalla.","El Gestor de contraseñas de Google, al que se accede desde el navegador Chrome.","La aplicación de la calculadora, en una nota oculta."],ans:1,f:"No es necesario memorizar todas las contraseñas. Tu teléfono puede guardarlas de forma segura mediante el Gestor de contraseñas de Google. Cuando entras en una página o aplicación, puede aparecer un mensaje preguntando si quieres guardar la contraseña."},
+{t:"Consultar una contraseña olvidada",o:"Al consultar una contraseña guardada en el móvil, ¿qué puede pedirte el teléfono?",opts:["Nada: la contraseña se muestra directamente en pantalla.","La huella o el PIN, para comprobar que eres tú.","El número de teléfono de un familiar de confianza."],ans:1,f:"El móvil puede pedirte la huella o el PIN para comprobar que eres tú. Después, basta con pulsar en el icono del ojo para ver la contraseña. No muestres tus contraseñas a otras personas ni las consultes delante de desconocidos."},
+{t:"Hábitos sencillos: la libreta",o:"Si prefieres apuntar tus claves en una libreta, ¿dónde la guardas?",opts:["En la funda del móvil, para tenerlas siempre a mano.","En un lugar seguro de casa, nunca junto al teléfono.","En el bolso, junto al móvil, pero dentro de un sobre cerrado."],ans:1,f:"No guardes las claves junto al móvil. Si prefieres apuntarlas en una libreta, guárdala en un lugar seguro de casa, nunca en la funda del teléfono ni junto a él."},
+{t:"Bloqueo automático",o:"¿Qué conviene comprobar en Ajustes sobre el bloqueo automático?",opts:["Que la pantalla se apague y bloquee sola a los 30 segundos o 1 minuto sin utilizar el teléfono.","Que la pantalla se bloquee a los 30 minutos de inactividad.","Que no se bloquee nunca automáticamente, para no tener que escribir la clave."],ans:0,f:"Comprueba en Ajustes que la pantalla se apague y bloquee automáticamente después de 30 segundos o 1 minuto sin utilizar el teléfono. El nombre de esta opción puede variar según el modelo. Y recuerda: antes de guardar el móvil en el bolso o en el bolsillo, pulsa el botón lateral para bloquearlo."}
 ];
-const TOTAL = questions.length;
 
-let currentIdx = 0;
-let score = 0;
-let answered = false;
+const state=P.map(()=>({status:'pending',attempts:0,selected:null}));
+let current=0,scale=1;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
-function loadQuestion() {
-  answered = false;
-  const qData = questions[currentIdx];
-
-  document.getElementById('q-type').textContent =
-    qData.type === 'boolean' ? '✅ Verdadero o Falso' : '🎯 Opción múltiple';
-  document.getElementById('q-number').textContent = `Pregunta ${currentIdx + 1}`;
-  document.getElementById('q-text').textContent = qData.q;
-  document.getElementById('btn-next').style.display = 'none';
-
-  const fb = document.getElementById('q-feedback');
-  fb.style.display = 'none';
-  fb.className = 'feedback';
-
-  const optionsDiv = document.getElementById('q-options');
-  optionsDiv.innerHTML = '';
-
-  qData.options.forEach((opt, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'option-btn';
-    btn.innerHTML = `<span class="option-letter">${String.fromCharCode(65 + i)}</span><span>${opt}</span>`;
-    btn.onclick = () => checkAnswer(i);
-    optionsDiv.appendChild(btn);
-  });
-
-  const pct = (currentIdx / TOTAL) * 100;
-  document.getElementById('prog-fill').style.width = pct + '%';
-  document.getElementById('prog-label').textContent = `Pregunta ${currentIdx + 1} de ${TOTAL}`;
-  document.getElementById('btn-next').textContent =
-    currentIdx === TOTAL - 1 ? 'Ver resultados 🏁' : 'Siguiente →';
-    
-  fit(true);
-}
-
-function checkAnswer(idx) {
-  if (answered) return;
-  answered = true;
-
-  const qData = questions[currentIdx];
-  const btns = document.querySelectorAll('.option-btn');
-  const fb = document.getElementById('q-feedback');
-
-  btns.forEach(b => b.disabled = true);
-
-  if (idx === qData.correct) {
-    btns[idx].classList.add('correct');
-    score++;
-    fb.innerHTML = `<strong>🎉 ¡Correcto!</strong><br>${qData.expl}`;
-    fb.className = 'feedback correct-fb';
-  } else {
-    btns[idx].classList.add('wrong');
-    btns[qData.correct].classList.add('correct');
-    fb.innerHTML = `<strong>💡 Nota:</strong><br>${qData.expl}`;
-    fb.className = 'feedback wrong-fb';
+function optionClass(i,x,st){
+  if(st.status==='correct') return i===x.ans?'correct':'';
+  if(st.status==='revealed'){
+    if(i===x.ans) return 'correct';
+    if(i===st.selected) return 'wrong';
   }
-
-  document.getElementById('prog-score').textContent = `⭐ ${score} pts`;
-  fb.style.display = 'block';
-  document.getElementById('btn-next').style.display = 'block';
-  fit(false);
+  return '';
 }
-
-function nextQuestion() {
-  currentIdx++;
-  if (currentIdx < TOTAL) {
-    loadQuestion();
-  } else {
-    showResults();
+function optBadge(i,x,st){
+  if(st.status==='correct' && i===x.ans) return '<em class="badge-ok">✓ Correcta</em>';
+  if(st.status==='revealed'){
+    if(i===x.ans) return '<em class="badge-ok">✓ Correcta</em>';
+    if(i===st.selected) return '<em class="badge-bad">✗ Tu respuesta</em>';
   }
+  return '';
 }
-
-function showResults() {
-  document.getElementById('quiz-area').classList.add('hidden');
-  document.documentElement.style.setProperty('--k', 1);
-  document.getElementById('results').style.display = 'flex';
-
-  const pct = Math.round((score / TOTAL) * 100);
-  document.getElementById('score-num').innerHTML = `${score}/${TOTAL}<small>${pct}%</small>`;
-
-  let emoji, msg, sub;
-  if (pct === 100)    { emoji = '🏆'; msg = "¡Perfecto! Tu móvil está bajo llave";  sub = 'Respondiste todo correctamente.'; }
-  else if (pct >= 80) { emoji = '🌟'; msg = '¡Excelente, sigue así!';     sub = 'Solo te faltó un detalle.'; }
-  else if (pct >= 60) { emoji = '👍'; msg = '¡Buen trabajo!';             sub = 'Vas por buen camino, repasa lo fallado.'; }
-  else if (pct >= 40) { emoji = '📚'; msg = 'Repasa un poco más';         sub = 'Vuelve a leer el material y reinténtalo.'; }
-  else                { emoji = '💪'; msg = '¡No te rindas!';             sub = 'Revisa el tema desde el principio.'; }
-
-  document.getElementById('result-emoji').textContent = emoji;
-  document.getElementById('result-msg').textContent = msg;
-  document.getElementById('result-sub').textContent = sub;
-  document.getElementById('prog-fill').style.width = '100%';
+function feedbackInfo(st,x){
+  if(st.status==='correct') return {cls:'ok',html:'¡Correcto! Respuesta acertada.'};
+  if(st.status==='revealed') return {cls:'show',html:'La respuesta correcta es: <b>«'+esc(x.opts[x.ans])+'»</b>. Lee la explicación de la guía justo arriba.'};
+  if(st.attempts>0) return {cls:'bad',html:'Respuesta incorrecta. Puedes intentarlo de nuevo o consultar la respuesta correcta.'};
+  return {cls:'',html:'Selecciona una respuesta y pulsa Confirmar.'};
 }
-
-function restartQuiz() {
-  currentIdx = 0;
-  score = 0;
-  answered = false;
-  document.getElementById('prog-score').textContent = '⭐ 0 pts';
-  document.getElementById('results').style.display = 'none';
-  document.getElementById('quiz-area').classList.remove('hidden');
-  loadQuestion();
-}
-
-function fit(reset) {
-  const root = document.documentElement;
-  const card = document.querySelector('.question-card');
-  if (!card || !card.clientHeight) return;
-  let k = reset ? 1 : (parseFloat(root.style.getPropertyValue('--k')) || 1);
-  root.style.setProperty('--k', k);
-  while (k > 0.55 && card.scrollHeight > card.clientHeight + 1) {
-    k = Math.round((k - 0.04) * 100) / 100;
-    root.style.setProperty('--k', k);
+function workButtons(st){
+  if(st.status!=='pending'){
+    const last=current===P.length-1;
+    return '<button id="advance" class="next">'+(last?'Ver resultados →':'Siguiente pregunta →')+'</button>';
   }
+  let html='<button id="confirm">Confirmar respuesta</button>';
+  if(st.attempts>0) html+='<button id="reveal">Ver la respuesta correcta</button>';
+  return html;
 }
-window.addEventListener('resize', () => fit(!answered));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit(!answered));
 
-window.onload = loadQuestion;
+function render(){
+  const x=P[current], st=state[current];
+  const locked=st.status!=='pending';
+  const optsHtml=x.opts.map((opt,i)=>{
+    const cls=optionClass(i,x,st);
+    const checked=st.selected===i?' checked':'';
+    const disabled=locked?' disabled':'';
+    return '<label class="'+cls+(locked?' locked':'')+'">'
+      +'<input type="radio" name="q" value="'+i+'"'+checked+disabled+'>'
+      +'<span>'+esc(opt)+'</span>'
+      +optBadge(i,x,st)
+      +'</label>';
+  }).join('');
+  const fb=feedbackInfo(st,x);
+  $('practice').innerHTML=
+    '<div class="heading">'
+      +'<div class="num">'+(current+1)+'</div>'
+      +'<div class="qtext"><h2>'+esc(x.t)+'</h2><p class="objective">'+esc(x.o)+'</p></div>'
+    +'</div>'
+    +'<div class="steps">'+optsHtml+'</div>'
+    +(st.status==='pending'?'':'<p class="tip"><strong>💡 Explicación de la guía:</strong> '+esc(x.f)+'</p>')
+    +'<section class="work">'
+      +'<div class="feedback '+fb.cls+'" id="feedback" aria-live="polite">'+fb.html+'</div>'
+      +'<div class="row">'+workButtons(st)+'</div>'
+    +'</section>';
+
+  $('count').textContent='Pregunta '+(current+1)+' de '+P.length;
+  $('fill').style.width=((current+1)/P.length*100)+'%';
+  $('prev').disabled=current===0;
+  const last=current===P.length-1;
+  $('next').textContent=last?'Resultados →':'Siguiente →';
+  $('main').scrollTop=0;
+  document.title=(current+1)+'. '+x.t+' · Bloqueo del móvil y contraseñas seguras';
+
+  const conf=$('confirm');
+  if(conf) conf.onclick=onConfirm;
+  const rev=$('reveal');
+  if(rev) rev.onclick=()=>{state[current].status='revealed';render();};
+  const adv=$('advance');
+  if(adv) adv.onclick=()=>{ if(current===P.length-1) openResults(); else go(current+1); };
+}
+
+function onConfirm(){
+  const x=P[current], st=state[current];
+  const sel=document.querySelector('input[name="q"]:checked');
+  if(!sel){
+    const fb=$('feedback');
+    fb.className='feedback bad';
+    fb.innerHTML='Por favor, marca una opción antes de confirmar.';
+    return;
+  }
+  const chosen=parseInt(sel.value,10);
+  st.selected=chosen;
+  if(chosen===x.ans){
+    st.status='correct';
+  }else{
+    st.attempts++;
+    if(st.attempts>=2) st.status='revealed';
+  }
+  render();
+}
+
+function go(n){current=Math.max(0,Math.min(P.length-1,n));render()}
+function openPanel(id){$(id).classList.add('open');$(id).querySelector('button').focus()}
+function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'))}
+
+function openResults(){
+  const total=P.length;
+  const correct=state.filter(s=>s.status==='correct').length;
+  const revealed=state.filter(s=>s.status==='revealed').length;
+  const pending=total-correct-revealed;
+  const pct=Math.round(correct/total*100);
+  let msg;
+  if(correct===total) msg='¡Enhorabuena! Has acertado todas las preguntas.';
+  else if(pending>0) msg='Te quedan '+pending+' pregunta'+(pending===1?'':'s')+' por resolver.';
+  else if(correct===0) msg='Has visto todas las soluciones. Repasa la guía y vuelve a intentarlo.';
+  else msg='Buen trabajo. Repasa las que has fallado y vuelve a intentarlo.';
+
+  const rows=P.map((p,i)=>{
+    const s=state[i];
+    const ico=s.status==='correct'?'✅':s.status==='revealed'?'💡':'⏳';
+    return '<button data-go="'+i+'"><span class="ico">'+ico+'</span><span class="rtext"><b>'+(i+1)+'.</b> '+esc(p.t)+'</span></button>';
+  }).join('');
+
+  $('resultsBody').innerHTML=
+    '<div class="score"><div class="scorenum">'+correct+'/'+total+'</div><div class="scorelabel">preguntas acertadas · '+pct+'%</div></div>'
+    +'<p class="small" style="margin:0 0 4px;">'+msg+'</p>'
+    +'<div class="scoremeta">'
+      +'<span class="chip ok">✅ '+correct+' correcta'+(correct===1?'':'s')+'</span>'
+      +'<span class="chip show">💡 '+revealed+' con solución vista</span>'
+      +'<span class="chip pend">⏳ '+pending+' pendiente'+(pending===1?'':'s')+'</span>'
+    +'</div>'
+    +'<div class="reslist">'+rows+'</div>'
+    +'<div class="row"><button id="resetQuiz" class="next">↻ Repetir el cuestionario</button><button data-close>Cerrar</button></div>';
+
+  $('resetQuiz').onclick=resetQuiz;
+  openPanel('resultsPanel');
+}
+
+function resetQuiz(){
+  state.forEach(s=>{s.status='pending';s.attempts=0;s.selected=null;});
+  current=0;
+  closePanels();
+  render();
+}
+
+$('prev').onclick=()=>go(current-1);
+$('next').onclick=()=>{ if(current===P.length-1) openResults(); else go(current+1); };
+$('all').onclick=()=>{
+  $('index').innerHTML=P.map((p,i)=>'<button data-go="'+i+'" class="'+(i===current?'current':'')+'"><b>'+(i+1)+'</b>'+esc(p.t)+'</button>').join('');
+  openPanel('listPanel');
+};
+$('results').onclick=openResults;
+
+/* Delegación global: cierra paneles y salta a preguntas */
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-close]')){closePanels();return;}
+  const b=e.target.closest('[data-go]');
+  if(b){go(+b.dataset.go);closePanels();return;}
+  document.querySelectorAll('.panel').forEach(p=>{if(e.target===p) closePanels();});
+});
+
+$('smaller').onclick=()=>{scale=Math.max(.75,+(scale-.1).toFixed(1));document.documentElement.style.setProperty('--scale',scale)};
+$('bigger').onclick=()=>{scale=Math.min(1.5,+(scale+.1).toFixed(1));document.documentElement.style.setProperty('--scale',scale)};
+$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closePanels();return}
+  if(document.querySelector('.panel.open')) return;
+  if(e.target.matches('input')) return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();if(current===P.length-1) openResults(); else go(current+1);}
+  if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(current-1)}
+});
+
+render();
 </script>
 </body>
 </html>
