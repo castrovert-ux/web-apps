@@ -1,679 +1,398 @@
-<html lang="es"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cuestionarios — Ordenador</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
-    :root{--fondo:#0d2b55;--panel:#163567;--borde:#2e4f8a;--amarillo:#f5c518;--azul:#2e8de8;--texto:#f0f4ff;--gris:#b3caee;--verde:#2a9d5c;--rojo:#e63946;--naranja:#ff9f4a}
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Nunito',sans-serif;background:var(--fondo);color:var(--texto);min-height:100vh;padding:40px 20px 60px}
-    header{text-align:center;margin-bottom:50px}
-    .logo{font-size:3rem;display:block;margin-bottom:10px}
-    h1{font-family:'Fredoka One',cursive;font-size:clamp(2rem,6vw,3.2rem);color:var(--amarillo);text-shadow:3px 3px 0 #7a5f00;line-height:1.1}
-    .subtitulo{margin-top:10px;font-size:1.12rem;color:var(--gris);font-weight:600}
-    .btn-gear{position:fixed;bottom:28px;right:28px;width:46px;height:46px;background:none;border:none;cursor:pointer;opacity:.28;transition:opacity .25s,transform .6s;z-index:100;padding:0}
-    .btn-gear:hover{opacity:.7;transform:rotate(45deg)}
-    .btn-gear svg{width:46px;height:46px;display:block}
-    .overlay{display:none;position:fixed;inset:0;background:rgba(5,15,35,.78);z-index:200;align-items:center;justify-content:center;padding:20px}
-    .overlay.abierto{display:flex}
-    .modal{background:var(--panel);border:2px solid var(--borde);border-radius:22px;padding:34px 30px 28px;width:100%;max-width:550px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:aparecer .3s ease;max-height:90vh;overflow-y:auto}
-    @keyframes aparecer{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-    .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-    .modal-titulo{font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--amarillo)}
-    .btn-cerrar{background:none;border:none;cursor:pointer;color:var(--gris);font-size:1.6rem;line-height:1;transition:color .2s}
-    .btn-cerrar:hover{color:var(--rojo)}
-    .separador{border:none;border-top:1px solid var(--borde);margin:16px 0}
-    .lista-items{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;max-height:280px;overflow-y:auto;padding-right:6px}
-    .item-actual{display:flex;align-items:center;justify-content:space-between;background:#0f2040;border:1px solid var(--borde);border-radius:12px;padding:8px 14px;gap:12px}
-    .item-info{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:1}
-    .item-info span:first-child{font-size:1.3rem}
-    .orden-num{font-size:.75rem !important;font-weight:800;color:#7fa6dd;background:#1b3560;border:1px solid var(--borde);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-    .item-info .item-titulo{font-weight:800;color:var(--amarillo)}
-    .item-info .item-preg{background:#2a4660;padding:2px 8px;border-radius:30px;font-size:.75rem;font-weight:800}
-    .item-acciones{display:flex;gap:4px;align-items:center}
-    .btn-accion{background:none;border:none;cursor:pointer;font-size:1.2rem;transition:transform .1s,color .2s;padding:4px;line-height:1}
-    .btn-editar{color:#5a7aaa}
-    .btn-editar:hover{color:var(--naranja);transform:scale(1.05)}
-    .btn-eliminar{color:#5a7aaa}
-    .btn-eliminar:hover{color:var(--rojo);transform:scale(1.05)}
-    .btn-orden{font-size:1rem;color:#5a7aaa;padding:4px 2px}
-    .btn-orden:hover:not(:disabled){color:var(--amarillo);transform:scale(1.2)}
-    .btn-orden:disabled{opacity:.22;cursor:default}
-    .aviso-orden{font-size:.82rem;color:#7fa6dd;font-weight:700;text-align:center;margin-bottom:14px;line-height:1.35}
-    .btn-descarga{width:100%;background:linear-gradient(135deg,#2a9d5c,#35c470);color:#fff;border:none;padding:14px 20px;border-radius:50px;font-family:'Fredoka One',cursive;font-size:1.15rem;cursor:pointer;box-shadow:0 6px 20px rgba(42,157,92,.4);transition:transform .15s}
-    .btn-descarga:hover{transform:translateY(-3px)}
-    .titulo-seccion{font-family:'Fredoka One',cursive;font-size:1.1rem;color:var(--gris);margin-bottom:12px;text-align:center;letter-spacing:.5px}
-    .form-nuevo{display:flex;flex-direction:column;gap:14px}
-    .campo label{display:block;font-size:.8rem;font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
-    .campo input{width:100%;background:#0f2040;border:2px solid var(--borde);border-radius:10px;padding:10px 14px;font-family:'Nunito',sans-serif;font-size:.95rem;font-weight:600;color:var(--texto);outline:none}
-    .campo input:focus{border-color:var(--azul)}
-    .ruta-preview{background:#081828;border:1px solid var(--borde);border-radius:8px;padding:6px 12px;font-size:.8rem;color:#6a9fd8;font-family:monospace;font-weight:600;margin-top:4px}
-    .fila-dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .btn-guardar{width:100%;background:linear-gradient(135deg,var(--verde),#35c470);color:#fff;border:none;padding:14px 20px;border-radius:50px;font-family:'Fredoka One',cursive;font-size:1.15rem;cursor:pointer;box-shadow:0 6px 20px rgba(42,157,92,.4);transition:transform .15s;margin-top:6px}
-    .btn-guardar:hover{transform:translateY(-3px)}
-    .btn-cancel-edicion{background:linear-gradient(135deg,#4a6e8f,#2a4c6e);margin-top:6px;font-size:.95rem}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px;max-width:900px;margin:0 auto}
-    .tarjeta{background:var(--panel);border:2px solid var(--borde);border-radius:20px;padding:30px 24px 26px;text-decoration:none;color:inherit;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);transition:transform .18s}
-    .tarjeta:hover{transform:translateY(-6px);border-color:var(--azul)}
-    .tarjeta .icono{font-size:2.8rem}
-    .tarjeta .nombre{font-family:'Fredoka One',cursive;font-size:1.35rem;color:var(--amarillo)}
-    .tarjeta .desc{font-size:.97rem;color:var(--gris);font-weight:600}
-    .tarjeta .badge{margin-top:6px;background:var(--azul);color:#fff;font-size:.82rem;font-weight:800;padding:4px 14px;border-radius:50px}
-    footer{text-align:center;margin-top:54px;color:#5a7aaa;font-size:.9rem;font-weight:600}
-  </style>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz: Entorno de Google en el Ordenador</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --c1: #4285F4; --c2: #1967D2; --c3: #FBBC05; --c4: #EA4335;
+    --c5: #34A853; --bg: #0a1628; --card: #111d35; --text: #FFFFFE; --sub: #8a9bbf;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: calc(16px * var(--k, 1)); }
+  body {
+    font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text);
+    height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+
+  .bg-blobs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.15;
+    animation: float 14s ease-in-out infinite alternate;
+  }
+  .blob:nth-child(1) { width: 550px; height: 550px; background: var(--c1); top: -120px; left: -100px; }
+  .blob:nth-child(2) { width: 400px; height: 400px; background: var(--c4); bottom: -100px; right: -80px; animation-delay: -5s; }
+  .blob:nth-child(3) { width: 320px; height: 320px; background: var(--c3); top: 45%; left: 55%; animation-delay: -9s; }
+
+  @keyframes float { from { transform: translate(0,0); } to { transform: translate(25px, 18px); } }
+
+  .container { 
+    position: relative; z-index: 1; 
+    width: 100%; max-width: 800px; 
+    height: 100vh; max-height: 100vh; 
+    display: flex; flex-direction: column; 
+    padding: 2vh 20px; 
+  }
+
+  .header { text-align: center; margin-bottom: 2vh; flex-shrink: 0; }
+  .badge {
+    display: inline-block; background: linear-gradient(135deg, var(--c1), var(--c2));
+    color: #fff; font-weight: 800; font-size: clamp(0.7rem, 1.5vh, 0.8rem); letter-spacing: 2px;
+    text-transform: uppercase; padding: 0.6vh 12px; border-radius: 100px; margin-bottom: 1vh;
+  }
+  h1 {
+    font-family: 'Fredoka One', cursive; font-size: clamp(1.35rem, 3.8vh, 2.05rem);
+    background: linear-gradient(135deg, var(--c1), var(--c3), var(--c4));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5vh;
+  }
+
+  #quiz-area { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+  .progress-wrap { margin-bottom: 2vh; flex-shrink: 0; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; color: var(--sub); margin-bottom: 8px; }
+  .progress-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--c1), var(--c3)); width: 0%; transition: width 0.4s ease; }
+
+  .question-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px; padding: 3vh; margin-bottom: 2vh;
+    animation: fadeIn 0.35s ease;
+    display: flex; flex-direction: column; flex: 1; min-height: 0;
+  }
+
+  .q-type-badge {
+    display: inline-flex; font-size: clamp(0.65rem, 1.2vh, 0.75rem); font-weight: 800; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 100px; margin-bottom: 1vh;
+    background: rgba(66,133,244,0.2); color: #7EB0FF; flex-shrink: 0; align-self: flex-start;
+  }
+
+  .q-number { font-size: clamp(0.75rem, 1.5vh, 0.85rem); color: var(--sub); font-weight: 700; margin-bottom: 0.5vh; flex-shrink: 0; }
+  .q-text { font-size: clamp(1rem, 2.2vh, 1.2rem); font-weight: 700; line-height: 1.3; margin-bottom: 2vh; flex-shrink: 0; }
+
+  .options { 
+    display: flex; flex-direction: column; gap: 1vh; 
+    overflow-y: auto; flex: 1; padding-right: 10px; 
+  }
+  
+  .options::-webkit-scrollbar { width: 6px; }
+  .options::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
+  .options::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+  .options::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+  .option-btn {
+    background: rgba(255,255,255,0.04); border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 1.5vh 15px; color: var(--text);
+    font-size: clamp(0.9rem, 2vh, 1rem); font-weight: 600; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; transition: 0.2s; flex-shrink: 0;
+  }
+  .option-btn:hover:not(:disabled) { background: rgba(66,133,244,0.15); border-color: var(--c1); transform: translateX(5px); }
+  .option-btn:disabled { cursor: default; }
+  .option-letter {
+    width: 26px; height: 26px; border-radius: 6px; background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; flex-shrink: 0;
+  }
+
+  .option-btn.correct { background: rgba(66,133,244,0.3); border-color: var(--c1); }
+  .option-btn.wrong { background: rgba(234,67,53,0.2); border-color: var(--c4); }
+
+  .feedback { display: none; margin-top: 1.5vh; padding: 1.5vh; border-radius: 12px; font-weight: 700; font-size: clamp(0.85rem, 1.8vh, 0.95rem); line-height: 1.4; animation: fadeIn 0.3s ease; flex-shrink: 0; }
+  .feedback.correct-fb { display: block; background: rgba(52,168,83,0.18); color: var(--c5); border: 1px solid var(--c5); }
+  .feedback.wrong-fb { display: block; background: rgba(234,67,53,0.15); color: #FF8A80; border: 1px solid var(--c4); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .btn-next {
+    display: none; width: 100%; max-width: 220px; margin: 0 0 0 auto;
+    padding: 1.5vh; border-radius: 12px; border: none; font-weight: 800; font-family: inherit;
+    background: linear-gradient(135deg, var(--c3), #f59e0b); color: #0a1628; cursor: pointer;
+    transition: 0.2s; flex-shrink: 0; font-size: clamp(0.9rem, 2vh, 1rem);
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(251,188,5,0.25); }
+
+  .results { display: none; text-align: center; animation: fadeIn 0.4s ease; flex-direction: column; justify-content: center; align-items: center; flex: 1; }
+  .score-circle {
+    width: clamp(110px, 20vh, 150px); height: clamp(110px, 20vh, 150px); border-radius: 50%; border: 8px solid var(--c1);
+    display: flex; align-items: center; justify-content: center; margin: 2vh auto;
+    font-size: clamp(1.8rem, 4vh, 2.2rem); font-family: 'Fredoka One'; flex-direction: column; line-height: 1.1;
+  }
+  .score-circle small { font-family: 'Nunito'; font-size: clamp(0.7rem, 1.5vh, 0.9rem); color: var(--sub); font-weight: 700; }
+  .hidden { display: none !important; }
+
+  .result-sub { color: var(--sub); font-weight: 700; margin-top: 1vh; font-size: clamp(0.85rem, 1.8vh, 1rem); }
+  .btn-restart { margin-top: 3vh; cursor: pointer; border: none; font-family: inherit; font-size: clamp(0.9rem, 2vh, 1rem); padding: 1.5vh 20px; }
+</style>
 </head>
 <body>
 
-<header>
-  <span class="logo">🖥️</span>
-  <h1>Cuestionarios de Ordenador</h1>
-  <p class="subtitulo">Haga clic en el tema que quiera repasar</p>
-</header>
+<div class="bg-blobs">
+  <div class="blob"></div><div class="blob"></div><div class="blob"></div>
+</div>
 
-<div class="grid" id="grid">
-        <a class="tarjeta" href="1usoraton/index.html">
-            <span class="icono">🖱</span>
-            <span class="nombre">Uso del Ratón</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="2usoteclado/index.html">
-            <span class="icono">⌨</span>
-            <span class="nombre">Uso del Teclado</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="3escritoriowindows/index.html">
-            <span class="icono">🖼</span>
-            <span class="nombre">Escritorio de Windows</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="4gestorventanas/index.html">
-            <span class="icono">🏠</span>
-            <span class="nombre">Gestión de Ventanas</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="5exploradorarchivos/index.html">
-            <span class="icono">📂</span>
-            <span class="nombre">El Explorador de Archivos</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="6copiarypegarficherosyarchivos/index.html">
-            <span class="icono">✂</span>
-            <span class="nombre">Copiar y pegar ficheros y carpetas</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="7copiarypegartextoimagenes/index.html">
-            <span class="icono">✂</span>
-            <span class="nombre">Copiar y pegar texto e imágenes</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="8practicacopiarpegarvisitacultural/index.html">
-            <span class="icono">✂</span>
-            <span class="nombre">Práctica de Copiar y Pegar - Visita Cultural</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="9memoriausb/index.html">
-            <span class="icono">📄</span>
-            <span class="nombre">La memoria USB</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="10guiafotografia/index.html">
-            <span class="icono">✨</span>
-            <span class="nombre">Edición de fotos</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="11pasofotosmovilusb/index.html">
-            <span class="icono">📸</span>
-            <span class="nombre">Paso de fotos del móvil a memoria usb</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="12desbloqueoycontrasenias/index.html">
-            <span class="icono">📄</span>
-            <span class="nombre">Desbloqueo y contraseñas</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="13verificaciondospasos/index.html">
-            <span class="icono">📄</span>
-            <span class="nombre">Verificación en dos pasos</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="14comprasinternetbancasegura/index.html">
-            <span class="icono">📄</span>
-            <span class="nombre">Compras por internet y banca segura</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    
-        <a class="tarjeta" href="15entornogoogle/index.html">
-            <span class="icono">📄</span>
-            <span class="nombre">Entorno de google</span>
-            <span class="desc"></span>
-            <span class="badge">10 preguntas</span>
-        </a>
-    </div>
+<div class="container">
+  <div class="header">
+    <div class="badge" id="quiz-badge">🌐 Curso de Ordenador · Cuestionario</div>
+    <h1 id="quiz-title">Entorno de Google en el Ordenador</h1>
+  </div>
 
-<footer>Clase de Ordenador · Cuestionarios de repaso</footer>
-
-<button class="btn-gear" onclick="abrirModal()">
-  <svg viewBox="0 0 24 24" fill="none" stroke="#b3caee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="3"></circle>
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-  </svg>
-</button>
-
-<div class="overlay" id="overlay" onclick="cerrarSiOverlay(event)">
-  <div class="modal">
-    <div class="modal-header">
-      <span class="modal-titulo" id="modalTitulo">⚙️ Administrar</span>
-      <button class="btn-cerrar" onclick="cerrarModal()">✕</button>
-    </div>
-
-    <div class="lista-items" id="listaActual">
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">1</span>
-                <span>🖱</span>
-                <span class="item-titulo">Uso del Ratón</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(0)" disabled="" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(0)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(0)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(0)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">2</span>
-                <span>⌨</span>
-                <span class="item-titulo">Uso del Teclado</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(1)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(1)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(1)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(1)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">3</span>
-                <span>🖼</span>
-                <span class="item-titulo">Escritorio de Windows</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(2)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(2)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(2)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(2)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">4</span>
-                <span>🏠</span>
-                <span class="item-titulo">Gestión de Ventanas</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(3)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(3)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(3)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(3)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">5</span>
-                <span>📂</span>
-                <span class="item-titulo">El Explorador de Archivos</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(4)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(4)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(4)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(4)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">6</span>
-                <span>✂</span>
-                <span class="item-titulo">Copiar y pegar ficheros y carpetas</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(5)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(5)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(5)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(5)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">7</span>
-                <span>✂</span>
-                <span class="item-titulo">Copiar y pegar texto e imágenes</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(6)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(6)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(6)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(6)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">8</span>
-                <span>✂</span>
-                <span class="item-titulo">Práctica de Copiar y Pegar - Visita Cultural</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(7)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(7)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(7)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(7)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">9</span>
-                <span>📄</span>
-                <span class="item-titulo">La memoria USB</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(8)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(8)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(8)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(8)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">10</span>
-                <span>✨</span>
-                <span class="item-titulo">Edición de fotos</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(9)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(9)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(9)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(9)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">11</span>
-                <span>📸</span>
-                <span class="item-titulo">Paso de fotos del móvil a memoria usb</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(10)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(10)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(10)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(10)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">12</span>
-                <span>📄</span>
-                <span class="item-titulo">Desbloqueo y contraseñas</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(11)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(11)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(11)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(11)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">13</span>
-                <span>📄</span>
-                <span class="item-titulo">Verificación en dos pasos</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(12)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(12)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(12)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(12)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">14</span>
-                <span>📄</span>
-                <span class="item-titulo">Compras por internet y banca segura</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(13)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(13)" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(13)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(13)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">15</span>
-                <span>📄</span>
-                <span class="item-titulo">Entorno de google</span>
-                <span class="item-preg">📌 10</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(14)" title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(14)" disabled="" title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(14)" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(14)" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    </div>
-    <p class="aviso-orden">Usa ⬆️ ⬇️ para cambiar el orden de las tarjetas.</p>
-
-    <button class="btn-descarga" onclick="guardarYDescargar()">💾 Guardar y descargar index.html</button>
-
-    <hr class="separador">
-
-    <p class="titulo-seccion">➕ Añadir nuevo cuestionario</p>
-    <div class="form-nuevo">
-      <div class="fila-dos">
-        <div class="campo"><label>Icono</label><input type="text" id="nuevoIcono" value="📄"></div>
-        <div class="campo"><label>Carpeta</label><input type="text" id="nuevoCarpeta" oninput="actualizarPreview()" placeholder="ej: excelgraficos"></div>
+  <div id="quiz-area">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="prog-label">Pregunta 1 de 10</span>
+        <span id="prog-score">⭐ 0 pts</span>
       </div>
-      <div class="campo"><label>Título</label><input type="text" id="nuevoTitulo" placeholder="Nombre visible"></div>
-      <div class="campo"><label>Descripción</label><input type="text" id="nuevoDesc" placeholder="Breve descripción"></div>
-      <div class="fila-dos">
-        <div class="campo"><label>Nº preguntas</label><input type="number" id="nuevoPreguntas" value="10"></div>
-        <div class="campo"><label>&nbsp;</label><div class="ruta-preview" id="rutaPreview">—</div></div>
-      </div>
-      <button class="btn-guardar" id="btnGuardar" onclick="guardarCambios()" style="background: linear-gradient(135deg, rgb(42, 157, 92), rgb(53, 196, 112));">➕ Añadir cuestionario</button>
-      <button class="btn-guardar btn-cancel-edicion" id="btnCancelarEdicion" onclick="cancelarEdicion()" style="display: none;">✖️ Cancelar edición</button>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
     </div>
+
+    <div class="question-card">
+      <div class="q-type-badge" id="q-type">🎯 Opción múltiple</div>
+      <div class="q-number" id="q-number">Cargando...</div>
+      <div class="q-text" id="q-text"></div>
+      <div id="q-options" class="options"></div>
+      <div id="q-feedback" class="feedback"></div>
+    </div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+
+  <div class="results" id="results">
+    <div style="font-size: 4rem;" id="result-emoji">🏆</div>
+    <div class="score-circle" id="score-num">0/10</div>
+    <h2 id="result-msg"></h2>
+    <p class="result-sub" id="result-sub"></p>
+    <button class="badge btn-restart" onclick="restartQuiz()">🔄 Reiniciar Cuestionario</button>
   </div>
 </div>
 
 <script>
-// --------------------------------------------------------------
-// DATOS INICIALES
-// --------------------------------------------------------------
-let cuestionarios = [{"icono":"🖱","carpeta":"1usoraton","titulo":"Uso del Ratón","desc":"","preguntas":10},{"icono":"⌨","carpeta":"2usoteclado","titulo":"Uso del Teclado","desc":"","preguntas":10},{"icono":"🖼","carpeta":"3escritoriowindows","titulo":"Escritorio de Windows","desc":"","preguntas":10},{"icono":"🏠","carpeta":"4gestorventanas","titulo":"Gestión de Ventanas","desc":"","preguntas":10},{"icono":"📂","carpeta":"5exploradorarchivos","titulo":"El Explorador de Archivos","desc":"","preguntas":10},{"icono":"✂","carpeta":"6copiarypegarficherosyarchivos","titulo":"Copiar y pegar ficheros y carpetas","desc":"","preguntas":10},{"icono":"✂","carpeta":"7copiarypegartextoimagenes","titulo":"Copiar y pegar texto e imágenes","desc":"","preguntas":10},{"icono":"✂","carpeta":"8practicacopiarpegarvisitacultural","titulo":"Práctica de Copiar y Pegar - Visita Cultural","desc":"","preguntas":10},{"icono":"📄","carpeta":"9memoriausb","titulo":"La memoria USB","desc":"","preguntas":10},{"icono":"✨","carpeta":"10guiafotografia","titulo":"Edición de fotos","desc":"","preguntas":10},{"icono":"📸","carpeta":"11pasofotosmovilusb","titulo":"Paso de fotos del móvil a memoria usb","desc":"","preguntas":10},{"icono":"📄","carpeta":"12desbloqueoycontrasenias","titulo":"Desbloqueo y contraseñas","desc":"","preguntas":10},{"icono":"📄","carpeta":"13verificaciondospasos","titulo":"Verificación en dos pasos","desc":"","preguntas":10},{"icono":"📄","carpeta":"14comprasinternetbancasegura","titulo":"Compras por internet y banca segura","desc":"","preguntas":10},{"icono":"📄","carpeta":"15entornogoogle","titulo":"Entorno de google","desc":"","preguntas":10}];
+// Banco de 10 preguntas de nivel medio basadas en el documento
+// «Entorno de Google en el ordenador: tu puerta de acceso a todos los servicios»
+const questions = [
+  {
+    "q": "Cuando inicias sesión en un ordenador con tu cuenta de Google, ¿qué ventaja principal obtienes según la guía?",
+    "options": [
+      "Acceder a todos los servicios de Google desde un solo lugar, con tus aplicaciones, archivos y configuraciones personalizadas.",
+      "Que el ordenador se apague automáticamente al terminar la sesión.",
+      "Que se instalen automáticamente todos los programas de ofimática del ordenador."
+    ],
+    "correct": 0,
+    "expl": "La guía explica que iniciar sesión con la cuenta de Google permite acceder a todos sus servicios desde un solo lugar, con acceso fácil y rápido a tus aplicaciones, archivos y configuraciones personalizadas."
+  },
+  {
+    "q": "Al iniciar sesión en Google Chrome con tu cuenta, ¿qué se sincroniza exactamente?",
+    "options": [
+      "Los favoritos, el historial, las contraseñas y las extensiones.",
+      "Solo los favoritos y los marcadores de la barra de direcciones.",
+      "Únicamente las contraseñas guardadas y el historial de descargas."
+    ],
+    "correct": 0,
+    "expl": "Al iniciar sesión en Chrome con tu cuenta se sincronizan favoritos, historial, contraseñas y extensiones, de modo que toda tu información está disponible en cualquier ordenador que uses."
+  },
+  {
+    "q": "¿Cuál es la función principal de Google Drive según el documento?",
+    "options": [
+      "Almacenar archivos y documentos en la nube para acceder a ellos desde cualquier dispositivo y evitar la pérdida de información.",
+      "Editar fotos y aplicar filtros a las imágenes.",
+      "Gestionar el correo electrónico y organizar los contactos."
+    ],
+    "correct": 0,
+    "expl": "Google Drive permite almacenar archivos y documentos en la nube, acceder a ellos desde cualquier dispositivo y evitar la pérdida de información. Además, permite trabajar en documentos en línea y colaborar en tiempo real."
+  },
+  {
+    "q": "Con tu cuenta de Google accedes directamente a Gmail, donde puedes gestionar tus mensajes, organizar contactos y recibir notificaciones de manera ordenada.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "type": "boolean",
+    "expl": "Verdadero. La cuenta de Google da acceso directo a Gmail, el servicio de correo electrónico, donde puedes gestionar tus mensajes, organizar contactos y recibir notificaciones de manera ordenada."
+  },
+  {
+    "q": "¿Qué puedes hacer en Google Fotos al iniciar sesión con tu cuenta?",
+    "options": [
+      "Crear copias de seguridad de tus recuerdos y organizarlos por álbumes.",
+      "Guardar ubicaciones y consultar tus rutas recientes.",
+      "Crear documentos de texto y compartirlos con otros usuarios."
+    ],
+    "correct": 0,
+    "expl": "Google Fotos te da acceso a todas tus fotos y videos almacenados, donde puedes crear copias de seguridad de tus recuerdos y organizarlos por álbumes."
+  },
+  {
+    "q": "Google Maps solo funciona en el móvil: en el ordenador no puedes guardar ubicaciones, ver tus rutas recientes ni acceder a mapas personalizados.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "type": "boolean",
+    "expl": "Falso. Al iniciar sesión, Google Maps te permite guardar ubicaciones, ver tus rutas recientes y acceder a mapas personalizados desde cualquier ordenador."
+  },
+  {
+    "q": "¿Qué servicio de Google te permite gestionar tus eventos y recordatorios y sincronizarlos en todos tus dispositivos?",
+    "options": [
+      "Google Calendar.",
+      "Google Maps.",
+      "Google Fotos."
+    ],
+    "correct": 0,
+    "expl": "Con Google Calendar puedes gestionar tus eventos y recordatorios y sincronizar estos datos en todos tus dispositivos."
+  },
+  {
+    "q": "¿Qué funciones de seguridad aplica Google para proteger tu información en la cuenta?",
+    "options": [
+      "Actualizaciones de seguridad, alertas de actividad y verificación en dos pasos.",
+      "El bloqueo del ordenador cada cinco minutos de inactividad.",
+      "La eliminación automática de la cuenta tras 30 días sin usar el correo."
+    ],
+    "correct": 0,
+    "expl": "Google aplica actualizaciones de seguridad a sus servicios y aplicaciones, ofrece alertas de seguridad y verificaciones de actividad, y permite activar la verificación en dos pasos para proteger tus datos."
+  },
+  {
+    "q": "Según los consejos finales de la guía, ¿qué aplicación de Google se recomienda para tomar notas?",
+    "options": [
+      "Google Keep.",
+      "Google Tasks.",
+      "Google News."
+    ],
+    "correct": 0,
+    "expl": "La guía recomienda explorar herramientas como Google Keep para notas, Google Tasks para tareas y Google News para estar al día."
+  },
+  {
+    "q": "¿Por qué se recomienda usar Google Drive como respaldo de tus archivos importantes?",
+    "options": [
+      "Porque así están seguros y puedes acceder a ellos desde cualquier dispositivo.",
+      "Porque al guardarlos en Drive se borran automáticamente del ordenador y se libera espacio.",
+      "Porque Drive cifra los archivos y ya no se pueden compartir con nadie."
+    ],
+    "correct": 0,
+    "expl": "La guía aconseja guardar los archivos importantes en Google Drive para asegurarte de que estén seguros y puedas acceder a ellos desde cualquier dispositivo."
+  }
+];
+const TOTAL = questions.length;
 
-let editandoIndex = null;   // índice que se está editando, null si es nuevo
+let currentIdx = 0;
+let score = 0;
+let answered = false;
 
-function renderGrid(){
-    const contenedor = document.getElementById('grid');
-    if(!contenedor) return;
-    contenedor.innerHTML = cuestionarios.map(c => `
-        <a class="tarjeta" href="${c.carpeta}/index.html">
-            <span class="icono">${c.icono}</span>
-            <span class="nombre">${escapeHtml(c.titulo)}</span>
-            <span class="desc">${escapeHtml(c.desc)}</span>
-            <span class="badge">${c.preguntas} preguntas</span>
-        </a>
-    `).join('');
-}
+function loadQuestion() {
+  answered = false;
+  const qData = questions[currentIdx];
 
-function escapeHtml(str){
-    if(!str) return '';
-    return str.replace(/[&<>]/g, function(m){
-        if(m === '&') return '&amp;';
-        if(m === '<') return '&lt;';
-        if(m === '>') return '&gt;';
-        return m;
-    });
-}
+  document.getElementById('q-type').textContent =
+    qData.type === 'boolean' ? '✅ Verdadero o Falso' : '🎯 Opción múltiple';
+  document.getElementById('q-number').textContent = `Pregunta ${currentIdx + 1}`;
+  document.getElementById('q-text').textContent = qData.q;
+  document.getElementById('btn-next').style.display = 'none';
 
-function renderLista(){
-    const listaDiv = document.getElementById('listaActual');
-    if(!listaDiv) return;
-    const ultimo = cuestionarios.length - 1;
-    listaDiv.innerHTML = cuestionarios.map((c, idx) => `
-        <div class="item-actual">
-            <div class="item-info">
-                <span class="orden-num">${idx + 1}</span>
-                <span>${c.icono}</span>
-                <span class="item-titulo">${escapeHtml(c.titulo)}</span>
-                <span class="item-preg">📌 ${c.preguntas}</span>
-            </div>
-            <div class="item-acciones">
-                <button class="btn-accion btn-orden" onclick="moverArriba(${idx})" ${idx === 0 ? 'disabled' : ''} title="Subir">⬆️</button>
-                <button class="btn-accion btn-orden" onclick="moverAbajo(${idx})" ${idx === ultimo ? 'disabled' : ''} title="Bajar">⬇️</button>
-                <button class="btn-accion btn-editar" onclick="iniciarEdicion(${idx})" title="Editar cuestionario">✏️</button>
-                <button class="btn-accion btn-eliminar" onclick="eliminar(${idx})" title="Eliminar">🗑️</button>
-            </div>
-        </div>
-    `).join('');
-}
+  const fb = document.getElementById('q-feedback');
+  fb.style.display = 'none';
+  fb.className = 'feedback';
 
-// ------------------- REORDENAR -------------------
-function moverArriba(index){
-    if(index <= 0 || index >= cuestionarios.length) return;
-    intercambiar(index, index - 1);
-}
+  const optionsDiv = document.getElementById('q-options');
+  optionsDiv.innerHTML = '';
 
-function moverAbajo(index){
-    if(index < 0 || index >= cuestionarios.length - 1) return;
-    intercambiar(index, index + 1);
-}
+  qData.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${String.fromCharCode(65 + i)}</span><span>${opt}</span>`;
+    btn.onclick = () => checkAnswer(i);
+    optionsDiv.appendChild(btn);
+  });
 
-function intercambiar(a, b){
-    const temp = cuestionarios[a];
-    cuestionarios[a] = cuestionarios[b];
-    cuestionarios[b] = temp;
-
-    if(editandoIndex !== null){
-        if(editandoIndex === a) editandoIndex = b;
-        else if(editandoIndex === b) editandoIndex = a;
-    }
-
-    renderGrid();
-    renderLista();
-}
-// ------------------------------------------------
-
-function abrirModal(){ 
-    document.getElementById('overlay').classList.add('abierto');
-    cancelarEdicion();
-    renderLista();
-}
-
-function cerrarModal(){ 
-    document.getElementById('overlay').classList.remove('abierto');
-    cancelarEdicion();
-}
-
-function cerrarSiOverlay(e){ 
-    if(e.target.id === 'overlay') cerrarModal(); 
-}
-
-function actualizarPreview(){
-    const carpeta = document.getElementById('nuevoCarpeta').value.trim();
-    document.getElementById('rutaPreview').textContent = carpeta ? `Ruta: ${carpeta}/index.html` : '—';
-}
-
-function iniciarEdicion(index){
-    editandoIndex = index;
-    const item = cuestionarios[index];
-    document.getElementById('nuevoIcono').value = item.icono || '📄';
-    document.getElementById('nuevoCarpeta').value = item.carpeta || '';
-    document.getElementById('nuevoTitulo').value = item.titulo || '';
-    document.getElementById('nuevoDesc').value = item.desc || '';
-    document.getElementById('nuevoPreguntas').value = item.preguntas || 10;
-    actualizarPreview();
+  const pct = (currentIdx / TOTAL) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `Pregunta ${currentIdx + 1} de ${TOTAL}`;
+  document.getElementById('btn-next').textContent =
+    currentIdx === TOTAL - 1 ? 'Ver resultados 🏁' : 'Siguiente →';
     
-    document.getElementById('modalTitulo').textContent = '✏️ Editar cuestionario';
-    const btnGuardar = document.getElementById('btnGuardar');
-    btnGuardar.textContent = '✅ Actualizar cuestionario';
-    btnGuardar.style.background = "linear-gradient(135deg, #f5a623, #f39c12)";
-    document.getElementById('btnCancelarEdicion').style.display = 'block';
+  fit(true);
 }
 
-function cancelarEdicion(){
-    editandoIndex = null;
-    document.getElementById('nuevoIcono').value = '📄';
-    document.getElementById('nuevoCarpeta').value = '';
-    document.getElementById('nuevoTitulo').value = '';
-    document.getElementById('nuevoDesc').value = '';
-    document.getElementById('nuevoPreguntas').value = '10';
-    actualizarPreview();
-    
-    document.getElementById('modalTitulo').textContent = '⚙️ Administrar';
-    const btnGuardar = document.getElementById('btnGuardar');
-    btnGuardar.textContent = '➕ Añadir cuestionario';
-    btnGuardar.style.background = "linear-gradient(135deg, #2a9d5c, #35c470)";
-    document.getElementById('btnCancelarEdicion').style.display = 'none';
+function checkAnswer(idx) {
+  if (answered) return;
+  answered = true;
+
+  const qData = questions[currentIdx];
+  const btns = document.querySelectorAll('.option-btn');
+  const fb = document.getElementById('q-feedback');
+
+  btns.forEach(b => b.disabled = true);
+
+  if (idx === qData.correct) {
+    btns[idx].classList.add('correct');
+    score++;
+    fb.innerHTML = `<strong>🎉 ¡Correcto!</strong><br>${qData.expl}`;
+    fb.className = 'feedback correct-fb';
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[qData.correct].classList.add('correct');
+    fb.innerHTML = `<strong>💡 Nota del curso:</strong><br>${qData.expl}`;
+    fb.className = 'feedback wrong-fb';
+  }
+
+  document.getElementById('prog-score').textContent = `⭐ ${score} pts`;
+  fb.style.display = 'block';
+  document.getElementById('btn-next').style.display = 'block';
+  fit(false);
 }
 
-function eliminar(index){
-    if(confirm('¿Desea eliminar este cuestionario?')){
-        cuestionarios.splice(index, 1);
-        renderGrid();
-        renderLista();
-        if(editandoIndex !== null){
-            cancelarEdicion();
-        }
-    }
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx < TOTAL) {
+    loadQuestion();
+  } else {
+    showResults();
+  }
 }
 
-// ------------------- GUARDAR Y DESCARGAR (SIEMPRE FUNCIONA) -------------------
-function guardarYDescargar(){
-    const htmlCompleto = generarHTMLCompleto();
-    const blob = new Blob([htmlCompleto], {type: 'text/html'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'index.html';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+function showResults() {
+  document.getElementById('quiz-area').classList.add('hidden');
+  document.documentElement.style.setProperty('--k', 1);
+  document.getElementById('results').style.display = 'flex';
+
+  const pct = Math.round((score / TOTAL) * 100);
+  document.getElementById('score-num').innerHTML = `${score}/${TOTAL}<small>${pct}%</small>`;
+
+  let emoji, msg, sub;
+  if (pct === 100)    { emoji = '🏆'; msg = '¡Excelente! Dominas tu cuenta de Google';       sub = 'Sabes sincronizar, usar todos los servicios y proteger tu información en cualquier ordenador.'; }
+  else if (pct >= 80) { emoji = '🌟'; msg = '¡Muy buen manejo de Google!';                   sub = 'Solo se te escapó algún detalle. ¡Ya casi lo tienes!'; }
+  else if (pct >= 60) { emoji = '👍'; msg = '¡Buen progreso en el curso!';                   sub = 'Vas por buen camino; repasa los servicios en los que dudaste.'; }
+  else if (pct >= 40) { emoji = '📚'; msg = 'Conviene repasar la guía';                      sub = 'Revisa la sincronización, Drive, Fotos, Maps y Calendar.'; }
+  else                { emoji = '💪'; msg = '¡Ánimo, todo es practicar!';                    sub = 'Vuelve a leer la guía paso a paso y repite el cuestionario.'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-sub').textContent = sub;
+  document.getElementById('prog-fill').style.width = '100%';
 }
 
-// ------------------- AÑADIR / ACTUALIZAR CUESTIONARIO -------------------
-function guardarCambios(){
-    const carpeta = document.getElementById('nuevoCarpeta').value.trim();
-    const titulo = document.getElementById('nuevoTitulo').value.trim();
-    const icono = document.getElementById('nuevoIcono').value.trim() || '📄';
-    const desc = document.getElementById('nuevoDesc').value.trim();
-    const preguntas = parseInt(document.getElementById('nuevoPreguntas').value) || 10;
-
-    if(editandoIndex !== null){
-        if(!carpeta || !titulo){
-            alert('Al editar, la carpeta y el título son obligatorios');
-            return;
-        }
-        cuestionarios[editandoIndex] = { icono, carpeta, titulo, desc, preguntas };
-    } else {
-        if(!carpeta && !titulo){
-            return;
-        }
-        if(!carpeta || !titulo){
-            alert('Para añadir un cuestionario, rellena carpeta y título.');
-            return;
-        }
-        cuestionarios.push({ icono, carpeta, titulo, desc, preguntas });
-    }
-
-    renderGrid();
-    renderLista();
-    cancelarEdicion();
-}
-// ------------------------------------------------------------------------
-
-// ----------------------------------------------------------------------
-// Genera el HTML completo asegurando que el fichero descargado:
-//   - NO tenga la clase "abierto" en el overlay (menú cerrado al abrir)
-//   - Tenga los textos/estilos por defecto en el formulario
-//   - Contenga la variable cuestionarios actualizada
-// ----------------------------------------------------------------------
-function generarHTMLCompleto(){
-    const overlay = document.getElementById('overlay');
-    const btnGuardar = document.getElementById('btnGuardar');
-    const btnCancelar = document.getElementById('btnCancelarEdicion');
-    const tituloModal = document.getElementById('modalTitulo');
-
-    // Guardar estado actual del DOM
-    const estabaAbierto = overlay.classList.contains('abierto');
-    const estadoBtnTexto = btnGuardar.textContent;
-    const estadoBtnBg = btnGuardar.style.background;
-    const estadoCancelar = btnCancelar.style.display;
-    const estadoTitulo = tituloModal.textContent;
-
-    // Forzar estado "de fábrica" para el HTML que se va a guardar
-    overlay.classList.remove('abierto');
-    btnGuardar.textContent = '➕ Añadir cuestionario';
-    btnGuardar.style.background = "linear-gradient(135deg, #2a9d5c, #35c470)";
-    btnCancelar.style.display = 'none';
-    tituloModal.textContent = '⚙️ Administrar';
-
-    // Capturar el HTML en ese estado limpio
-    let htmlActual = document.documentElement.outerHTML;
-
-    // Restaurar el estado visual que tenía la página para el usuario
-    if(estabaAbierto) overlay.classList.add('abierto');
-    btnGuardar.textContent = estadoBtnTexto;
-    btnGuardar.style.background = estadoBtnBg;
-    btnCancelar.style.display = estadoCancelar;
-    tituloModal.textContent = estadoTitulo;
-
-    // Reemplazar la variable cuestionarios con los datos actuales
-    const cuestionariosStr = JSON.stringify(cuestionarios);
-    const regex = /let cuestionarios = \[[\s\S]*?\];/;
-    const nuevaDeclaracion = `let cuestionarios = ${cuestionariosStr};`;
-    return htmlActual.replace(regex, nuevaDeclaracion);
+function restartQuiz() {
+  currentIdx = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('prog-score').textContent = '⭐ 0 pts';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz-area').classList.remove('hidden');
+  loadQuestion();
 }
 
-// Inicializar la página
-renderGrid();
-renderLista();
+function fit(reset) {
+  const root = document.documentElement;
+  const card = document.querySelector('.question-card');
+  if (!card || !card.clientHeight) return;
+  let k = reset ? 1 : (parseFloat(root.style.getPropertyValue('--k')) || 1);
+  root.style.setProperty('--k', k);
+  while (k > 0.55 && card.scrollHeight > card.clientHeight + 1) {
+    k = Math.round((k - 0.04) * 100) / 100;
+    root.style.setProperty('--k', k);
+  }
+}
+window.addEventListener('resize', () => fit(!answered));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit(!answered));
+
+window.onload = loadQuestion;
 </script>
-
-</body></html>
+</body>
+</html>
