@@ -46,9 +46,7 @@
       font-size: 0.75rem !important; font-weight: 500;
       transition: background 0.2s, color 0.2s;
     }
-    .btn-sync:hover, .btn-sync:not(:disabled):hover {
-      background: var(--amber-light) !important; color: var(--ink) !important;
-    }
+    .btn-sync:hover { background: var(--amber-light) !important; color: var(--ink) !important; }
     .btn-sync:disabled { opacity: 0.5; cursor: wait; }
     #sync-user-text { font-size: 10px; color: rgba(255,255,255,.35); }
     #btn-signout { color: rgba(255,255,255,.3); font-size: 10px; text-transform: uppercase; }
@@ -188,11 +186,17 @@
       display: flex; align-items: flex-start; gap: 6px; padding: 10px 6px;
       border-bottom: 1px solid var(--border); border-radius: 8px;
       transition: background 0.15s;
+      -webkit-user-select: none; user-select: none;
     }
     .task-item:last-child { border-bottom: none; }
     .task-item:hover { background: var(--cream); }
-    .task-item.dragging { opacity: 0.4; background: var(--amber-pale); }
-    .task-item.drag-over { border-top: 2px solid var(--amber); background: var(--amber-pale); }
+    .task-item.dragging {
+      opacity: 0.5; background: var(--amber-pale);
+      box-shadow: 0 4px 12px rgba(212,130,10,0.2);
+    }
+    .task-item.drag-over {
+      border-top: 2px solid var(--amber); background: var(--amber-pale);
+    }
     .task-item.editing { background: var(--amber-pale); }
     .task-item.archived { padding: 10px 16px; }
 
@@ -202,12 +206,13 @@
     }
     .drag-handle {
       cursor: grab; color: var(--ink-muted); font-size: 1rem;
-      user-select: none; padding: 2px; touch-action: none; line-height: 1;
+      padding: 2px; line-height: 1; user-select: none;
+      touch-action: none; -webkit-touch-callout: none;
     }
-    .drag-handle:active { cursor: grabbing; }
+    .drag-handle:active { cursor: grabbing; color: var(--amber); }
     .btn-order {
       background: none; border: none; color: var(--ink-muted);
-      cursor: pointer; font-size: 0.6rem; padding: 2px 6px;
+      cursor: pointer; font-size: 0.65rem; padding: 2px 6px;
       border-radius: 4px; line-height: 1; min-height: 18px;
       transition: background 0.15s, color 0.15s;
     }
@@ -537,6 +542,14 @@
       <div class="bar-chart" id="bar-chart"></div>
     </div>
 
+    <div class="section" id="sec-semana-pend" style="display:none">
+      <div class="section-header">
+        <span class="section-title">📌 Pendientes de la semana</span>
+        <span class="badge" id="badge-semana-pend">0</span>
+      </div>
+      <div id="list-semana-pend"></div>
+    </div>
+
     <div class="section" id="sec-cats">
       <div class="section-header">
         <span class="section-title">🏷 Por categoría</span>
@@ -601,7 +614,6 @@ var CATS_COLOR = {
 var categoriaActual = 'personal';
 var editandoId = null;
 var semanaOffset = 0;
-var dragSrcIdx = null;
 
 /* ═══════════════════════════════════════════════════
    HELPERS DE FECHA / HORA
@@ -743,7 +755,6 @@ function renderPlanHoy() {
 
   document.getElementById('badge-plan').textContent = pend.length + (enCurso ? 1 : 0);
 
-  // Bloque activo
   var activeEl = document.getElementById('plan-active');
   if (enCurso) {
     activeEl.style.display = 'block';
@@ -753,7 +764,6 @@ function renderPlanHoy() {
     activeEl.innerHTML = '';
   }
 
-  // Lista pendientes
   var ul = document.getElementById('list-plan');
   if (!pend.length) {
     ul.innerHTML = enCurso
@@ -784,7 +794,7 @@ function htmlActiva(t) {
 function htmlPendiente(t, i, total) {
   var cat = t.categoria || 'otro';
   var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
-  return '<li class="task-item" data-id="' + t.id + '" data-index="' + i + '" draggable="true">' +
+  return '<li class="task-item" data-id="' + t.id + '" data-index="' + i + '">' +
     '<div class="order-controls">' +
       '<span class="drag-handle" title="Arrastrar para reordenar">⠿</span>' +
       '<button class="btn-order" onclick="moverArriba(\'' + t.id + '\')" ' + (i === 0 ? 'disabled' : '') + ' title="Subir">▲</button>' +
@@ -1006,8 +1016,14 @@ function renderSemana() {
   document.getElementById('btn-current-week').style.display = semanaOffset === 0 ? 'none' : 'block';
 
   var iniISO = isoDe(lunes), finISO = isoDe(domingo);
-  var delSemana = cargar().filter(function(t) {
-    return t.estado === 'completada' && t.fechaPlan >= iniISO && t.fechaPlan <= finISO;
+  var todasSemana = cargar().filter(function(t) {
+    return t.fechaPlan >= iniISO && t.fechaPlan <= finISO;
+  });
+  var delSemana = todasSemana.filter(function(t) {
+    return t.estado === 'completada';
+  });
+  var pendientesSemana = todasSemana.filter(function(t) {
+    return t.estado === 'pendiente' || t.estado === 'en-curso' || t.estado === 'pendiente-anterior';
   });
 
   var totalMin = 0, masLarga = 0;
@@ -1019,13 +1035,18 @@ function renderSemana() {
     }
   });
 
+  var totalPlan = todasSemana.length;
+  var hechas = delSemana.length;
+  var tareasValue = totalPlan > 0 ? (hechas + '/' + totalPlan) : hechas;
+  var tareasLabel = totalPlan > 0 ? 'Hechas / plan' : (hechas === 1 ? 'Tarea' : 'Tareas');
+
   document.getElementById('week-stats').innerHTML =
     '<div class="stat"><div class="stat-value">' + formatDuracion(totalMin) + '</div><div class="stat-label">Total</div></div>' +
-    '<div class="stat"><div class="stat-value">' + delSemana.length + '</div><div class="stat-label">' + (delSemana.length === 1 ? 'Tarea' : 'Tareas') + '</div></div>' +
+    '<div class="stat"><div class="stat-value">' + tareasValue + '</div><div class="stat-label">' + tareasLabel + '</div></div>' +
     '<div class="stat"><div class="stat-value">' + formatDuracion(Math.round(totalMin / 7)) + '</div><div class="stat-label">Media diaria</div></div>' +
     '<div class="stat"><div class="stat-value">' + (masLarga > 0 ? formatDuracion(masLarga) : '—') + '</div><div class="stat-label">Más larga</div></div>';
 
-  // Barras por día
+  // Bar chart
   var dias = [];
   for (var i = 0; i < 7; i++) {
     var d = new Date(lunes); d.setDate(d.getDate() + i);
@@ -1051,6 +1072,50 @@ function renderSemana() {
       '<div class="bar-label">' + nombres[i] + '</div>' +
     '</div>';
   }).join('');
+
+  // Pendientes de la semana
+  var secPend = document.getElementById('sec-semana-pend');
+  if (pendientesSemana.length) {
+    secPend.style.display = 'block';
+    document.getElementById('badge-semana-pend').textContent = pendientesSemana.length;
+
+    var porDia = {};
+    pendientesSemana.forEach(function(t) {
+      var f = t.fechaPlan || 'sin-fecha';
+      if (!porDia[f]) porDia[f] = [];
+      porDia[f].push(t);
+    });
+    var diasPend = Object.keys(porDia).sort();
+    document.getElementById('list-semana-pend').innerHTML = diasPend.map(function(d) {
+      var items = porDia[d].sort(function(a, b) {
+        return (a.orden || 0) - (b.orden || 0);
+      });
+      var itemsHtml = items.map(function(t) {
+        var cat = t.categoria || 'otro';
+        var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
+        var estadoTxt = t.estado === 'en-curso' ? '▶ En curso'
+          : (t.estado === 'pendiente-anterior' ? '⏳ Pendiente anterior' : '⏳ Pendiente');
+        var dotColor = t.estado === 'en-curso' ? 'var(--slate)'
+          : (t.estado === 'pendiente-anterior' ? 'var(--amber-light)' : 'var(--amber)');
+        return '<div class="completed-item">' +
+          '<span class="completed-dot" style="background:' + dotColor + '"></span>' +
+          '<div class="completed-body">' +
+            '<div class="completed-text">' + catHtml + escHtml(t.texto) + '</div>' +
+            '<div class="completed-meta"><span>' + estadoTxt + '</span></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      return '<div class="day-group">' +
+        '<div class="day-head">' +
+          '<span class="day-title">' + formatFechaLarga(d) + '</span>' +
+          '<span class="day-meta">' + items.length + ' ' + (items.length === 1 ? 'pendiente' : 'pendientes') + '</span>' +
+        '</div>' +
+        itemsHtml +
+      '</div>';
+    }).join('');
+  } else {
+    secPend.style.display = 'none';
+  }
 
   // Por categoría
   var porCat = {};
@@ -1217,8 +1282,23 @@ function cancelarEdicion() {
 }
 
 /* ═══════════════════════════════════════════════════
-   REORDENAR
+   REORDENAR (con persistencia correcta)
 ═══════════════════════════════════════════════════ */
+function reordenarPendientes(arr, from, to) {
+  if (from === to) return;
+  var moved = arr.splice(from, 1)[0];
+  arr.splice(to, 0, moved);
+
+  // ⚠ FIX: actualizar "all" buscando por id, no por referencia
+  var all = cargar();
+  arr.forEach(function(t, i) {
+    var idx = all.findIndex(function(x) { return x.id === t.id; });
+    if (idx !== -1) all[idx].orden = i;
+  });
+  guardar(all);
+  renderAll();
+}
+
 function moverArriba(id) {
   var arr = pendientesHoy();
   var i = arr.findIndex(function(t) { return t.id === id; });
@@ -1231,64 +1311,71 @@ function moverAbajo(id) {
   if (i === -1 || i >= arr.length - 1) return;
   reordenarPendientes(arr, i, i + 1);
 }
-function reordenarPendientes(arr, from, to) {
-  var moved = arr.splice(from, 1)[0];
-  arr.splice(to, 0, moved);
-  var all = cargar();
-  arr.forEach(function(t, i) { t.orden = i; });
-  guardar(all);
-  renderAll();
-}
 
 /* ═══════════════════════════════════════════════════
-   DRAG & DROP
+   DRAG & DROP con Pointer Events (ratón + táctil)
 ═══════════════════════════════════════════════════ */
-(function setupDrag() {
+var pointerState = null;
+
+function setupDragAndDrop() {
   var ul = document.getElementById('list-plan');
-  ul.addEventListener('dragstart', function(e) {
-    var li = e.target.closest('.task-item');
-    if (!li || !li.draggable) return;
-    dragSrcIdx = parseInt(li.dataset.index, 10);
+
+  ul.addEventListener('pointerdown', function(e) {
+    var handle = e.target.closest('.drag-handle');
+    if (!handle) return;
+    var li = handle.closest('.task-item');
+    if (!li || !li.dataset.id) return;
+
+    e.preventDefault();
+
+    pointerState = {
+      li: li,
+      originalIndex: parseInt(li.dataset.index, 10),
+      targetIdx: null,
+      pointerId: e.pointerId
+    };
     li.classList.add('dragging');
-    e.dataTransfer.effectAllowed = 'move';
   });
-  ul.addEventListener('dragover', function(e) {
-    if (dragSrcIdx === null) return;
-    var li = e.target.closest('.task-item');
-    if (!li) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+
+  document.addEventListener('pointermove', function(e) {
+    if (!pointerState || e.pointerId !== pointerState.pointerId) return;
+
+    var items = ul.querySelectorAll('.task-item');
+    items.forEach(function(item) { item.classList.remove('drag-over'); });
+
+    for (var i = 0; i < items.length; i++) {
+      var rect = items[i].getBoundingClientRect();
+      if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        if (items[i] !== pointerState.li) {
+          items[i].classList.add('drag-over');
+          pointerState.targetIdx = i;
+        }
+        break;
+      }
+    }
+  });
+
+  document.addEventListener('pointerup', function(e) {
+    if (!pointerState || e.pointerId !== pointerState.pointerId) return;
+    var state = pointerState;
+    pointerState = null;
+
+    state.li.classList.remove('dragging');
     ul.querySelectorAll('.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
-    li.classList.add('drag-over');
-  });
-  ul.addEventListener('dragleave', function(e) {
-    var li = e.target.closest('.task-item');
-    if (li) li.classList.remove('drag-over');
-  });
-  ul.addEventListener('drop', function(e) {
-    e.preventDefault();
-    var li = e.target.closest('.task-item');
-    if (!li || dragSrcIdx === null) return;
-    var targetIdx = parseInt(li.dataset.index, 10);
-    if (dragSrcIdx !== targetIdx) {
-      var arr = pendientesHoy();
-      var moved = arr.splice(dragSrcIdx, 1)[0];
-      arr.splice(targetIdx, 0, moved);
-      var all = cargar();
-      arr.forEach(function(t, i) { t.orden = i; });
-      guardar(all);
-      renderAll();
+
+    if (state.targetIdx !== null && state.targetIdx !== state.originalIndex) {
+      reordenarPendientes(pendientesHoy(), state.originalIndex, state.targetIdx);
       showToast('↕ Orden actualizado');
     }
-    dragSrcIdx = null;
   });
-  ul.addEventListener('dragend', function() {
-    ul.querySelectorAll('.dragging, .drag-over').forEach(function(el) {
-      el.classList.remove('dragging', 'drag-over');
-    });
-    dragSrcIdx = null;
+
+  document.addEventListener('pointercancel', function(e) {
+    if (!pointerState) return;
+    pointerState.li.classList.remove('dragging');
+    ul.querySelectorAll('.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
+    pointerState = null;
   });
-})();
+}
 
 /* ═══════════════════════════════════════════════════
    CIERRE DEL DÍA (auto + manual)
@@ -1379,11 +1466,9 @@ function sincronizar() {
       var lastUp = parseInt(localStorage.getItem('lastUploadAt')) || 0;
 
       if (localMod > lastUp) {
-        // Cambios locales sin subir → subir
         return subirANube(false);
       }
       if (cloudTs > lastUp) {
-        // Nube más reciente → descargar
         localStorage.setItem(KEY, JSON.stringify(cloud.tareas || []));
         localStorage.setItem('lastUploadAt', String(cloudTs));
         localStorage.setItem('localModifiedAt', String(cloudTs));
@@ -1432,7 +1517,6 @@ fbAuth.onAuthStateChanged(function(user) {
     btnSignout.style.display = 'inline';
     syncLabel.textContent = 'Sincronizar';
     sincronizar().then(function() {
-      // después de sync, chequear auto-cierre
       autoCerrarDiaSiNecesario();
       renderAll();
     });
@@ -1462,7 +1546,6 @@ function importarDatosAntiguos() {
   var imported = 0;
   var hoyStr = hoy();
 
-  // App 1: tareasHoy
   var old1 = JSON.parse(localStorage.getItem('tareasHoy') || '[]');
   old1.forEach(function(t) {
     var fecha = t.fecha || hoyStr;
@@ -1476,7 +1559,6 @@ function importarDatosAntiguos() {
     imported++;
   });
 
-  // App 1: tareasPendientes
   var old2 = JSON.parse(localStorage.getItem('tareasPendientes') || '[]');
   old2.forEach(function(t) {
     arr.push({
@@ -1489,7 +1571,6 @@ function importarDatosAntiguos() {
     imported++;
   });
 
-  // App 1: tareasRealizadas
   var old3 = JSON.parse(localStorage.getItem('tareasRealizadas') || '[]');
   old3.forEach(function(t) {
     arr.push({
@@ -1502,7 +1583,6 @@ function importarDatosAntiguos() {
     imported++;
   });
 
-  // App 2: diarioActividades_v1
   var old4 = JSON.parse(localStorage.getItem('diarioActividades_v1') || '[]');
   old4.forEach(function(a) {
     arr.push({
@@ -1516,8 +1596,6 @@ function importarDatosAntiguos() {
   });
 
   guardar(arr);
-
-  // Limpiar claves antiguas
   keys.forEach(function(k) { localStorage.removeItem(k); });
 
   document.getElementById('btn-import-old').style.display = 'none';
@@ -1536,7 +1614,6 @@ function exportar() {
   var todas = cargar();
   if (!todas.length) { showToast('No hay datos para exportar'); return; }
 
-  // Hoja 1: Tareas
   var tareas = todas.map(function(t) {
     return {
       'Fecha plan': t.fechaPlan || '',
@@ -1550,7 +1627,6 @@ function exportar() {
   });
   var ws1 = XLSX.utils.json_to_sheet(tareas);
 
-  // Hoja 2: Actividades (solo completadas)
   var actividades = todas
     .filter(function(t) { return t.estado === 'completada'; })
     .sort(function(a, b) {
@@ -1625,6 +1701,7 @@ document.getElementById('inp-buscar').addEventListener('input', renderHistorial)
 ═══════════════════════════════════════════════════ */
 setHeaderDate();
 autoCerrarDiaSiNecesario();
+setupDragAndDrop();
 renderAll();
 
 if (checkDatosAntiguos()) {
