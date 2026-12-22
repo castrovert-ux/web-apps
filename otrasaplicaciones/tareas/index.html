@@ -8,13 +8,12 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#ffffff">
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
+  
   <!-- Firebase Librerías -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
+  
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -43,6 +42,17 @@
       color: var(--ink);
       min-height: 100vh;
       overflow-x: hidden;
+    }
+
+    /* ── SYNC BAR ── */
+    #sync-bar {
+      background: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 5px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
     }
 
     /* ── HEADER ── */
@@ -92,7 +102,7 @@
       background: none;
       border: 1.5px solid rgba(245,192,100,0.4);
       color: var(--amber-light);
-      padding: 7px 14px;
+      padding: 6px 14px;
       border-radius: 20px;
       cursor: pointer;
       font-family: 'DM Sans', sans-serif;
@@ -107,12 +117,16 @@
       color: var(--ink);
       border-color: var(--amber-light);
     }
+    .btn-hist:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
 
     /* ── MAIN ── */
     main {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
-      padding: 18px 12px 70px;
+      padding: 18px 12px 80px;
     }
 
     /* ── SECTIONS ── */
@@ -123,7 +137,7 @@
       margin-bottom: 16px;
       overflow: hidden;
       box-shadow: 0 2px 8px var(--shadow);
-      animation: fadeUp 0.3s ease both;
+      animation: fadeUp 0.28s ease both;
     }
 
     @keyframes fadeUp {
@@ -138,11 +152,12 @@
       padding: 12px 16px 10px;
       border-bottom: 1px solid var(--border);
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .section-title {
       font-family: 'DM Serif Display', serif;
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 400;
       color: var(--ink);
       display: flex;
@@ -164,142 +179,163 @@
     }
     .badge.green { background: var(--sage-pale); color: var(--sage); }
 
-    /* ── PLAN SELECTOR ── */
-    .plan-selector {
+    /* ── NAVIGATOR & PLAN SELECTOR ── */
+    .nav-bar {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      padding: 12px 14px 8px;
+      padding: 12px 14px;
       flex-wrap: wrap;
     }
 
-    .plan-nav-btn {
-      flex: 1;
-      min-width: 80px;
-      padding: 10px 14px;
-      background: var(--cream);
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--ink);
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-    .plan-nav-btn:hover {
-      background: var(--amber-pale);
-      border-color: var(--amber);
-    }
-    .plan-nav-btn.active {
-      background: var(--amber);
-      border-color: var(--amber);
-      color: #fff;
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .plan-date-input {
-      flex: 1;
-      min-width: 140px;
-      padding: 9px 12px;
+    .nav-tab {
+      background: var(--cream);
       border: 1.5px solid var(--border);
-      border-radius: 10px;
+      color: var(--ink-light);
+      padding: 7px 14px;
+      border-radius: 20px;
       font-family: 'DM Sans', sans-serif;
-      font-size: 0.88rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .nav-tab:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .nav-tab.active {
+      background: var(--ink);
+      color: var(--cream);
+      border-color: var(--ink);
+    }
+
+    .nav-date-picker {
+      padding: 6px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
       color: var(--ink);
       background: var(--cream);
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      cursor: pointer;
     }
-    .plan-date-input:focus {
+    .nav-date-picker:focus {
       border-color: var(--amber);
-      box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
     }
 
-    /* ── WEEKLY BAR ── */
-    .weekly-bar {
+    .btn-new-plan {
+      background: var(--amber);
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-new-plan:hover { background: #B86E00; }
+    .btn-new-plan:active { transform: scale(0.97); }
+
+    /* ── WEEKLY OVERVIEW ── */
+    .week-strip {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      padding: 8px 12px 10px;
-      border-bottom: 1px solid var(--border);
+      gap: 6px;
+      padding: 12px 14px;
+    }
+    @media (max-width: 520px) {
+      .week-strip {
+        gap: 4px;
+        padding: 10px 8px;
+      }
     }
 
     .week-day {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
-      padding: 8px 2px;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
       border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--cream);
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-      border: 1.5px solid transparent;
+      transition: all 0.15s;
       min-width: 0;
     }
-    .week-day:hover { background: var(--cream); }
-    .week-day.today { border-color: var(--amber-light); }
-    .week-day.active {
+    .week-day:hover {
+      border-color: var(--amber);
       background: var(--amber-pale);
+    }
+    .week-day.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--cream);
+    }
+    .week-day.is-today:not(.active) {
       border-color: var(--amber);
     }
-
-    .wd-name {
-      font-size: 0.62rem;
-      font-weight: 600;
+    .week-day-name {
+      font-size: 0.65rem;
       text-transform: uppercase;
+      letter-spacing: 0.04em;
       color: var(--ink-muted);
-      letter-spacing: 0.03em;
+      font-weight: 600;
     }
-    .week-day.today .wd-name { color: var(--amber); }
-
-    .wd-num {
+    .week-day.active .week-day-name {
+      color: var(--amber-light);
+    }
+    .week-day-num {
       font-family: 'DM Serif Display', serif;
       font-size: 1.05rem;
-      color: var(--ink);
-      line-height: 1;
+      line-height: 1.1;
     }
-
-    .wd-count {
-      font-size: 0.68rem;
+    .week-day-count {
+      font-size: 0.65rem;
       font-weight: 600;
-      color: var(--sage);
-      background: var(--sage-pale);
       padding: 1px 6px;
       border-radius: 8px;
-      min-width: 20px;
+      background: var(--warm-white);
+      color: var(--ink-muted);
+      min-width: 18px;
       text-align: center;
     }
-    .wd-count.empty { background: none; color: var(--ink-muted); }
-    .wd-count.zero  { background: var(--cream); color: var(--ink-muted); }
-    .week-day.active .wd-count {
+    .week-day-count.has-tasks {
+      background: var(--amber-pale);
+      color: var(--amber);
+    }
+    .week-day.active .week-day-count.has-tasks {
       background: var(--amber-light);
       color: var(--ink);
     }
-
-    /* ── ADD PLAN BUTTON ── */
-    .add-plan-area { padding: 0 14px 14px; }
-
-    .btn-add-plan {
-      width: 100%;
-      padding: 10px 14px;
-      background: none;
-      border: 1.5px dashed var(--border);
-      border-radius: 10px;
-      color: var(--ink-muted);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: border-color 0.2s, color 0.2s, background 0.2s;
-    }
-    .btn-add-plan:hover {
-      border-color: var(--amber);
-      color: var(--amber);
-      background: var(--amber-pale);
+    .week-day.active .week-day-count:not(.has-tasks) {
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.65);
     }
 
     /* ── ADD TASK ── */
-    .add-task-area { padding: 14px 12px 10px; }
+    .add-task-area {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(247,243,236,0.45);
+    }
 
-    .add-form {
+    .form-grid {
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -310,57 +346,61 @@
       flex-direction: column;
       gap: 8px;
     }
-    @media (min-width: 480px) {
-      .input-row { flex-direction: row; }
+    @media (min-width: 520px) {
+      .input-row { flex-direction: row; align-items: stretch; }
     }
 
-    .task-input {
+    .task-input, .task-desc-input {
       flex: 1;
-      padding: 11px 14px;
+      padding: 10px 13px;
       border: 1.5px solid var(--border);
       border-radius: 10px;
       font-family: 'DM Sans', sans-serif;
-      font-size: 1rem;
+      font-size: 0.94rem;
       color: var(--ink);
-      background: var(--cream);
+      background: var(--warm-white);
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
       width: 100%;
     }
-    .task-input:focus {
+    .task-desc-input {
+      font-size: 0.85rem;
+      padding: 8px 13px;
+      resize: vertical;
+      min-height: 38px;
+    }
+    .task-input:focus, .task-desc-input:focus {
       border-color: var(--amber);
       box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
     }
-    .task-input::placeholder { color: var(--ink-muted); }
-
-    .desc-input { font-size: 0.9rem; padding: 9px 14px; }
+    .task-input::placeholder, .task-desc-input::placeholder { color: var(--ink-muted); }
 
     .btn-add {
-      padding: 11px 20px;
+      padding: 10px 20px;
       background: var(--amber);
       color: #fff;
       border: none;
       border-radius: 10px;
       cursor: pointer;
       font-family: 'DM Sans', sans-serif;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 600;
       transition: background 0.2s, transform 0.1s;
       white-space: nowrap;
       width: 100%;
     }
-    @media (min-width: 480px) { .btn-add { width: auto; } }
+    @media (min-width: 520px) { .btn-add { width: auto; } }
     .btn-add:hover  { background: #B86E00; }
     .btn-add:active { transform: scale(0.97); }
 
     /* ── TASK LIST ── */
-    .task-list { padding: 0 8px 8px; list-style: none; }
+    .task-list { padding: 4px 10px 10px; list-style: none; }
 
     .task-item {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
-      padding: 11px 4px;
+      gap: 9px;
+      padding: 11px 6px;
       border-bottom: 1px solid var(--border);
       border-radius: 8px;
       transition: background 0.15s;
@@ -378,19 +418,53 @@
       background: var(--amber-pale);
     }
 
+    /* Controls column: drag + up/down */
+    .reorder-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+      padding-top: 1px;
+    }
+
     .drag-handle {
       cursor: grab;
       color: var(--ink-muted);
       font-size: 1rem;
-      flex-shrink: 0;
-      padding: 2px 2px 0;
+      padding: 2px 2px;
       user-select: none;
       display: flex;
       align-items: center;
-      min-height: 32px;
+      min-height: 28px;
       touch-action: none;
     }
     .drag-handle:active { cursor: grabbing; }
+
+    .order-arrows {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .btn-order {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--ink-muted);
+      font-size: 0.62rem;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .btn-order:hover:not(:disabled) {
+      color: var(--amber);
+      background: var(--amber-pale);
+      border-color: rgba(212,130,10,0.25);
+    }
+    .btn-order:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
 
     /* custom checkbox */
     .task-check {
@@ -405,7 +479,8 @@
       flex-shrink: 0;
       position: relative;
       transition: border-color 0.2s, background 0.2s;
-      margin-top: 1px;
+      margin-top: 2px;
+      background: var(--warm-white);
     }
     .task-check:checked { background: var(--sage); border-color: var(--sage); }
     .task-check:checked::after {
@@ -419,15 +494,6 @@
     }
     .task-check:hover:not(:checked) { border-color: var(--sage); }
 
-    .hist-check-icon {
-      color: var(--sage);
-      font-size: 0.9rem;
-      flex-shrink: 0;
-      min-width: 22px;
-      text-align: center;
-      padding-top: 2px;
-    }
-
     .task-body {
       flex: 1;
       display: flex;
@@ -437,21 +503,21 @@
     }
 
     .task-label {
-      font-size: 0.92rem;
-      color: var(--ink-light);
-      line-height: 1.45;
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.4;
       word-break: break-word;
     }
 
     .task-desc {
       font-size: 0.82rem;
-      color: var(--ink-muted);
-      line-height: 1.4;
-      word-break: break-word;
+      color: var(--ink-light);
+      line-height: 1.45;
       white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    /* Fila de acciones */
     .task-actions {
       display: flex;
       align-items: center;
@@ -460,87 +526,64 @@
       margin-top: 2px;
     }
 
-    .btn-icon {
-      background: none;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--ink-muted);
-      font-size: 0.65rem;
-      cursor: pointer;
-      min-height: 28px;
-      min-width: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: color 0.15s, background 0.15s, border-color 0.15s;
-      padding: 0 6px;
-      flex-shrink: 0;
-    }
-    .btn-icon:hover {
-      color: var(--amber);
-      background: var(--amber-pale);
-      border-color: var(--amber-light);
-    }
-
-    .btn-send {
+    .btn-move {
       background: var(--amber-pale);
       color: var(--amber);
-      border: 1px solid rgba(212,130,10,0.2);
+      border: 1px solid rgba(212,130,10,0.22);
       border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 0.72rem;
+      padding: 4px 10px;
+      font-size: 0.74rem;
       font-family: 'DM Sans', sans-serif;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.15s;
-      min-height: 30px;
+      min-height: 28px;
     }
-    .btn-send:hover { background: var(--amber-light); color: var(--ink); }
+    .btn-move:hover { background: var(--amber-light); color: var(--ink); }
 
-    .btn-edit {
+    .btn-return {
+      background: var(--sage-pale);
+      color: var(--sage);
+      border: 1px solid rgba(90,122,92,0.22);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+      min-height: 28px;
+    }
+    .btn-return:hover { background: var(--sage); color: #fff; }
+
+    .btn-edit, .btn-delete {
       background: none;
       border: none;
       cursor: pointer;
       color: var(--ink-muted);
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       border-radius: 5px;
       transition: color 0.15s, background 0.15s;
       flex-shrink: 0;
-      min-height: 32px;
-      min-width: 32px;
+      min-height: 28px;
+      min-width: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .btn-edit:hover { color: var(--amber); background: var(--amber-pale); }
-
-    .btn-delete {
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--ink-muted);
-      font-size: 0.9rem;
-      border-radius: 5px;
-      transition: color 0.15s, background 0.15s;
-      flex-shrink: 0;
-      min-height: 32px;
-      min-width: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
     .btn-delete:hover { color: var(--rose); background: var(--rose-pale); }
 
     /* ── INLINE EDIT ── */
-    .edit-row {
+    .edit-box {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      flex: 1;
-      margin-bottom: 4px;
+      width: 100%;
     }
-    .edit-input {
+    .edit-input, .edit-textarea {
       width: 100%;
       padding: 7px 10px;
       border: 1.5px solid var(--amber);
@@ -550,11 +593,17 @@
       color: var(--ink);
       background: var(--cream);
       outline: none;
-      box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
+      box-shadow: 0 0 0 3px rgba(212,130,10,0.08);
     }
-    .edit-btns {
+    .edit-textarea {
+      font-size: 0.83rem;
+      resize: vertical;
+      min-height: 52px;
+    }
+    .edit-buttons {
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
     }
     .btn-save {
       padding: 6px 14px;
@@ -567,7 +616,6 @@
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s;
-      white-space: nowrap;
     }
     .btn-save:hover { background: #4a6a4c; }
     .btn-cancel-edit {
@@ -592,7 +640,7 @@
       font-style: italic;
     }
 
-    /* ── VISTAS ── */
+    /* ── VIEWS ── */
     #view-historial { display: none; }
     #view-historial.visible { display: block; }
     #view-principal { display: block; }
@@ -610,85 +658,84 @@
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.15s, color 0.15s;
-      min-height: 30px;
+      min-height: 28px;
     }
     .btn-clear-hist:hover { background: var(--rose); color: #fff; }
     .btn-clear-hist:disabled { opacity: 0.4; cursor: default; background: none; color: var(--rose); }
 
+    .hist-dot {
+      width: 8px; height: 8px; min-width: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
     /* ── MODAL ── */
-    .modal-overlay {
+    .modal-backdrop {
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(28,26,23,0.5);
+      inset: 0;
+      background: rgba(28,26,23,0.48);
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
-      padding: 20px;
+      z-index: 500;
+      padding: 16px;
     }
-    .modal-overlay.visible { display: flex; }
-    .modal {
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
       background: var(--warm-white);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      max-width: 420px;
       width: 100%;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+      max-width: 400px;
+      box-shadow: 0 12px 36px rgba(28,26,23,0.22);
       overflow: hidden;
-      animation: fadeUp 0.2s ease;
+      animation: fadeUp 0.2s ease both;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
     .modal-title {
       font-family: 'DM Serif Display', serif;
       font-size: 1.05rem;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      color: var(--ink);
+      font-weight: 400;
     }
     .modal-body {
       padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .modal-actions {
+    .modal-quick-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      color: var(--ink);
+      background: var(--cream);
+      outline: none;
+    }
+    .modal-select:focus { border-color: var(--amber); }
+    .modal-footer {
       padding: 12px 18px;
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-    }
-    .modal-select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.92rem;
-      color: var(--ink);
-      background: var(--cream);
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .modal-select:focus {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
-    }
-    .quick-dates {
-      display: flex;
-      gap: 8px;
-    }
-    .quick-date-btn {
-      flex: 1;
-      padding: 10px 14px;
-      background: var(--amber-pale);
-      color: var(--amber);
-      border: 1.5px solid rgba(212,130,10,0.2);
-      border-radius: 10px;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .quick-date-btn:hover {
-      background: var(--amber-light);
-      color: var(--ink);
+      background: rgba(247,243,236,0.5);
     }
 
     /* ── TOAST ── */
@@ -720,17 +767,17 @@
 <body>
 
 <!-- Barra de sincronización -->
-<div id="sync-bar" style="background: #1C1A17; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 5px 20px; border-bottom: 1px solid rgba(255,255,255,0.06);">
-  <span id="sync-user-text" style="display:none; font-size: 10px; color: rgba(255,255,255,.35); font-family: 'DM Sans', sans-serif;"></span>
-  <button id="btn-signout" style="display:none; background:none; border:none; color:rgba(255,255,255,.25); cursor:pointer; font-size:10px; text-transform:uppercase;" onclick="fbSignOut()">Cerrar sesión</button>
+<div id="sync-bar">
+  <span id="sync-user-text" style="display:none; font-size: 10px; color: rgba(255,255,255,.4); font-family: 'DM Sans', sans-serif;"></span>
+  <button id="btn-signout" style="display:none; background:none; border:none; color:rgba(255,255,255,.35); cursor:pointer; font-size:10px; text-transform:uppercase;" onclick="fbSignOut()">Cerrar sesión</button>
   <button id="btn-sync" class="btn-hist" onclick="handleSync()">
-    <span id="sync-icon">☁</span> <span id="sync-label">Sincronizar tareas</span>
+    <span id="sync-icon">☁</span> <span id="sync-label">Sincronizar planes</span>
   </button>
 </div>
 
 <header>
   <div class="header-left">
-    <h1>📋 Planes Diarios</h1>
+    <h1>📅 Planes Diarios</h1>
     <span class="header-date" id="header-date"></span>
   </div>
   <button class="btn-hist" id="btn-toggle-hist" onclick="toggleHistorial()">📂 Historial</button>
@@ -741,65 +788,68 @@
   <!-- ══ VISTA PRINCIPAL ══ -->
   <div id="view-principal">
 
-    <!-- Selector de plan + visión semanal + añadir plan -->
+    <!-- Navegación rápida y botón Añadir plan diario -->
+    <div class="section">
+      <div class="nav-bar">
+        <div class="nav-tabs">
+          <button class="nav-tab" id="tab-hoy" onclick="seleccionarFecha(obtenerHoyISO())">Hoy</button>
+          <button class="nav-tab" id="tab-manana" onclick="seleccionarFecha(obtenerMananaISO())">Mañana</button>
+          <input type="date" class="nav-date-picker" id="selector-fecha" title="Elegir fecha concreta"
+            onchange="if(this.value) seleccionarFecha(this.value)"/>
+        </div>
+        <button class="btn-new-plan" onclick="abrirModalNuevoPlan()">+ Añadir plan diario</button>
+      </div>
+    </div>
+
+    <!-- Visión semanal (7 días) -->
     <div class="section">
       <div class="section-header">
-        <span class="section-title">📆 Seleccionar plan</span>
+        <span class="section-title">🗓 Visión semanal</span>
+        <span class="badge" id="badge-semana">7 días</span>
       </div>
-      <div class="plan-selector">
-        <button class="plan-nav-btn" id="btn-plan-hoy" onclick="seleccionarFecha('hoy')">Hoy</button>
-        <button class="plan-nav-btn" id="btn-plan-manana" onclick="seleccionarFecha('manana')">Mañana</button>
-        <input type="date" class="plan-date-input" id="plan-fecha-picker"
-               onchange="seleccionarFecha('picker', this.value)"/>
-      </div>
-      <div class="weekly-bar" id="weekly-bar"></div>
-      <div class="add-plan-area">
-        <button class="btn-add-plan" onclick="abrirModalAnadirPlan()">➕ Añadir plan diario</button>
-      </div>
+      <div class="week-strip" id="week-strip"></div>
     </div>
 
     <!-- Plan diario activo -->
     <div class="section">
       <div class="section-header">
-        <span class="section-title" id="active-plan-title">☀️ Plan de hoy</span>
-        <span class="badge green" id="active-plan-badge">0</span>
+        <span class="section-title" id="titulo-plan-activo">☀️ Plan diario</span>
+        <span class="badge green" id="badge-plan-activo">0</span>
       </div>
       <div class="add-task-area">
-        <div class="add-form">
+        <div class="form-grid">
           <div class="input-row">
-            <input type="text" class="task-input" id="nueva-tarea-titulo"
-              placeholder="Título de la tarea…"
-              onkeydown="if(event.key==='Enter') agregarTareaActiva()"/>
-            <button class="btn-add" onclick="agregarTareaActiva()">Añadir</button>
+            <input type="text" class="task-input" id="nuevo-titulo-plan"
+              placeholder="Título de la tarea para este día…"
+              onkeydown="if(event.key==='Enter') agregarTareaPlan()"/>
+            <button class="btn-add" onclick="agregarTareaPlan()">Añadir</button>
           </div>
-          <input type="text" class="task-input desc-input" id="nueva-tarea-desc"
-            placeholder="Descripción (opcional)…"
-            onkeydown="if(event.key==='Enter') agregarTareaActiva()"/>
+          <textarea class="task-desc-input" id="nueva-desc-plan" rows="1"
+            placeholder="Descripción libre opcional (notas, detalles, horarios…)"></textarea>
         </div>
       </div>
       <ul class="task-list" id="list-plan-activo"></ul>
     </div>
 
-    <!-- Tareas por hacer -->
+    <!-- Bandeja general: Tareas por hacer -->
     <div class="section">
       <div class="section-header">
         <span class="section-title">📥 Tareas por hacer</span>
-        <span class="badge" id="badge-por-hacer">0</span>
+        <span class="badge" id="badge-bandeja">0</span>
       </div>
       <div class="add-task-area">
-        <div class="add-form">
+        <div class="form-grid">
           <div class="input-row">
-            <input type="text" class="task-input" id="nueva-por-hacer-titulo"
-              placeholder="Título de la tarea…"
-              onkeydown="if(event.key==='Enter') agregarPorHacer()"/>
-            <button class="btn-add" onclick="agregarPorHacer()">Añadir</button>
+            <input type="text" class="task-input" id="nuevo-titulo-bandeja"
+              placeholder="Añadir tarea suelta sin fecha…"
+              onkeydown="if(event.key==='Enter') agregarTareaBandeja()"/>
+            <button class="btn-add" onclick="agregarTareaBandeja()">Añadir</button>
           </div>
-          <input type="text" class="task-input desc-input" id="nueva-por-hacer-desc"
-            placeholder="Descripción (opcional)…"
-            onkeydown="if(event.key==='Enter') agregarPorHacer()"/>
+          <textarea class="task-desc-input" id="nueva-desc-bandeja" rows="1"
+            placeholder="Descripción libre opcional…"></textarea>
         </div>
       </div>
-      <ul class="task-list" id="list-por-hacer"></ul>
+      <ul class="task-list" id="list-bandeja"></ul>
     </div>
 
   </div><!-- /view-principal -->
@@ -814,20 +864,50 @@
           <button class="btn-clear-hist" id="btn-clear-hist" onclick="borrarHistorial()">🗑 Borrar todo</button>
         </div>
       </div>
-      <div id="hist-content"></div>
+      <ul class="task-list" id="list-historial"></ul>
     </div>
   </div>
 
 </main>
 
-<!-- Modal -->
-<div id="modal-overlay" class="modal-overlay">
-  <div class="modal">
-    <div class="modal-title" id="modal-title"></div>
-    <div class="modal-body" id="modal-body"></div>
-    <div class="modal-actions">
-      <button class="btn-cancel-edit" onclick="cerrarModal()">Cancelar</button>
-      <button class="btn-save" id="modal-confirm" onclick="confirmarModal()">Aceptar</button>
+<!-- ══ MODAL: AÑADIR PLAN DIARIO ══ -->
+<div class="modal-backdrop" id="modal-nuevo-plan" onclick="if(event.target===this) cerrarModalNuevoPlan()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span class="modal-title">Añadir plan diario</span>
+      <button class="btn-delete" onclick="cerrarModalNuevoPlan()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-quick-row">
+        <button class="nav-tab" onclick="crearOAbrirPlan(obtenerHoyISO())">Hoy</button>
+        <button class="nav-tab" onclick="crearOAbrirPlan(obtenerMananaISO())">Mañana</button>
+      </div>
+      <div>
+        <label for="input-fecha-nuevo-plan" style="font-size:0.8rem; color:var(--ink-light); display:block; margin-bottom:4px;">O elige una fecha concreta:</label>
+        <input type="date" id="input-fecha-nuevo-plan" class="task-input"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel-edit" onclick="cerrarModalNuevoPlan()">Cancelar</button>
+      <button class="btn-save" onclick="confirmarNuevoPlan()">Abrir / Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: ENVIAR / DEVOLVER TAREA A DESTINO ══ -->
+<div class="modal-backdrop" id="modal-mover" onclick="if(event.target===this) cerrarModalMover()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-mover-titulo">Enviar tarea a un plan diario</span>
+      <button class="btn-delete" onclick="cerrarModalMover()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="modal-mover-tarea-nombre" style="font-size:0.88rem; color:var(--ink-light); font-weight:500;"></p>
+      <select class="modal-select" id="modal-mover-select"></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel-edit" onclick="cerrarModalMover()">Cancelar</button>
+      <button class="btn-save" onclick="confirmarMoverTarea()">Mover tarea</button>
     </div>
   </div>
 </div>
@@ -835,9 +915,7 @@
 <div id="toast"></div>
 
 <script>
-  // ══════════════════════════════════════════
-  //  FIREBASE
-  // ══════════════════════════════════════════
+  // ── Configuración de Firebase ──
   var firebaseConfig = {
     apiKey: "AIzaSyCxWOvUeB7P1u8URxYL_cMhj5fuXP7qfCs",
     authDomain: "castroverde-apps.firebaseapp.com",
@@ -853,171 +931,139 @@
   var fbProvider = new firebase.auth.GoogleAuthProvider();
   var fbUser = null;
 
-  // ══════════════════════════════════════════
-  //  CLAVES DE ALMACENAMIENTO
-  // ══════════════════════════════════════════
-  const KEY_PLANES    = 'planesDiarios';
-  const KEY_POR_HACER = 'tareasPorHacer';
-  const KEY_HIST      = 'historialPlanes';
-  const KEY_ULT_SUBIDA = 'gestorPlanesUltimaSubida';
+  // ── Nuevas claves independientes para Planes Diarios ──
+  const KEY_PLANES      = 'pd_planesDiarios';
+  const KEY_BANDEJA     = 'pd_tareasPorHacer';
+  const KEY_HISTORIAL   = 'pd_historial';
+  const KEY_ULTIMA_SUB  = 'pd_ultimaSubida';
 
-  // ══════════════════════════════════════════
-  //  UTILIDADES DE FECHA
-  // ══════════════════════════════════════════
-  function formatISO(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return y + '-' + m + '-' + day;
+  // Estado de UI
+  let fechaActiva = obtenerHoyISO();
+  let editando = null; // { lista, index }
+  let modalMoverCtx = null; // { origen, index }
+
+  // ── Utilidades de fecha (solo para Planes Diarios) ──
+  function toISODateLocal(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   }
 
-  function getHoy()    { return formatISO(new Date()); }
-  function getManana() {
+  function obtenerHoyISO() {
+    return toISODateLocal(new Date());
+  }
+
+  function obtenerMananaISO() {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return formatISO(d);
+    return toISODateLocal(d);
   }
 
   function formatFechaLeg(fechaISO) {
-    if (!fechaISO) return '';
     const [y, m, d] = fechaISO.split('-');
-    const meses = ['ene','feb','mar','abr','may','jun',
-                   'jul','ago','sep','oct','nov','dic'];
-    return parseInt(d) + ' ' + meses[parseInt(m)-1] + ' ' + y;
+    const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    return `${parseInt(d, 10)} ${meses[parseInt(m, 10) - 1]} ${y}`;
   }
 
-  // ══════════════════════════════════════════
-  //  UTILIDADES GENERALES
-  // ══════════════════════════════════════════
+  function formatFechaCompleta(fechaISO) {
+    const [y, m, d] = fechaISO.split('-').map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    return dateObj.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function generarId() {
+    return 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
   function escHtml(str) {
     if (str === null || str === undefined) return '';
     return String(str)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-
-  function uid() {
-    return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2400);
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
   function setHeaderDate() {
     const d = new Date();
     const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-    document.getElementById('header-date').textContent =
-      d.toLocaleDateString('es-ES', opts);
+    document.getElementById('header-date').textContent = d.toLocaleDateString('es-ES', opts);
   }
 
-  // ══════════════════════════════════════════
-  //  ACCESO A DATOS
-  // ══════════════════════════════════════════
+  // ── Persistencia en localStorage ──
+  // Modelo de datos:
+  // planesDiarios: { "YYYY-MM-DD": [ { id, titulo, descripcion } ] }
+  // tareasPorHacer: [ { id, titulo, descripcion } ]
+  // historial: [ { id, titulo, descripcion } ]
+
   function cargarPlanes() {
-    try { return JSON.parse(localStorage.getItem(KEY_PLANES)) || {}; }
-    catch { return {}; }
-  }
-  function guardarPlanes(p) {
-    localStorage.setItem(KEY_PLANES, JSON.stringify(p));
-  }
-
-  function cargarPorHacer() {
-    try { return JSON.parse(localStorage.getItem(KEY_POR_HACER)) || []; }
-    catch { return []; }
-  }
-  function guardarPorHacer(t) {
-    localStorage.setItem(KEY_POR_HACER, JSON.stringify(t));
-  }
-
-  function cargarHistorial() {
-    try { return JSON.parse(localStorage.getItem(KEY_HIST)) || []; }
-    catch { return []; }
-  }
-  function guardarHistorial(t) {
-    localStorage.setItem(KEY_HIST, JSON.stringify(t));
-  }
-
-  function getPlan(fecha) {
-    const planes = cargarPlanes();
-    return planes[fecha] || null;
-  }
-
-  function setPlanTareas(fecha, tareas) {
-    const planes = cargarPlanes();
-    planes[fecha] = tareas;
-    guardarPlanes(planes);
-  }
-
-  function ensurePlan(fecha) {
-    const planes = cargarPlanes();
-    if (!planes[fecha]) {
-      planes[fecha] = [];
-      guardarPlanes(planes);
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY_PLANES));
+      return (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+    } catch {
+      return {};
     }
-    return planes[fecha];
   }
 
-  // ══════════════════════════════════════════
-  //  ESTADO GLOBAL
-  // ══════════════════════════════════════════
-  let fechaActiva = getHoy();
-
-  // Devuelve la lista de tareas según tipo ('plan' | 'porhacer' | 'hist')
-  function getLista(tipo) {
-    if (tipo === 'plan') return getPlan(fechaActiva) || [];
-    if (tipo === 'porhacer') return cargarPorHacer();
-    if (tipo === 'hist') return cargarHistorial();
-    return [];
+  function guardarPlanes(planes) {
+    localStorage.setItem(KEY_PLANES, JSON.stringify(planes));
   }
 
-  function setLista(tipo, lista) {
-    if (tipo === 'plan') setPlanTareas(fechaActiva, lista);
-    else if (tipo === 'porhacer') guardarPorHacer(lista);
-    else if (tipo === 'hist') guardarHistorial(lista);
+  function cargarArray(key) {
+    try {
+      const data = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
   }
 
-  // ══════════════════════════════════════════
-  //  SINCRONIZACIÓN FIREBASE
-  // ══════════════════════════════════════════
+  function guardarArray(key, arr) {
+    localStorage.setItem(key, JSON.stringify(arr));
+  }
+
+  // ── Firebase Sync (bidireccional manual, campo gestorPlanesDiarios) ──
   function subirANube(silencioso) {
     if (!fbUser) return Promise.resolve();
     const datos = {
-      planes: cargarPlanes(),
-      porHacer: cargarPorHacer(),
-      historial: cargarHistorial(),
+      planesDiarios: cargarPlanes(),
+      tareasPorHacer: cargarArray(KEY_BANDEJA),
+      historial: cargarArray(KEY_HISTORIAL),
       lastUpdate: new Date().getTime()
     };
-    return fbDb.collection('usuarios').doc(fbUser.uid)
-      .set({ gestorPlanesDiarios: datos }, { merge: true })
+    return fbDb.collection('usuarios').doc(fbUser.uid).set({ gestorPlanesDiarios: datos }, { merge: true })
       .then(function() {
-        localStorage.setItem(KEY_ULT_SUBIDA, datos.lastUpdate);
-        if (!silencioso) showToast("☁️ Datos guardados en la nube");
+        localStorage.setItem(KEY_ULTIMA_SUB, datos.lastUpdate);
+        if (!silencioso) showToast('✅ Planes guardados en la nube');
       })
       .catch(function(e) {
         console.error(e);
-        if (!silencioso) showToast("❌ Error al guardar");
+        if (!silencioso) showToast('❌ Error al guardar en la nube');
       });
   }
 
   function aplicarDatosNube(d) {
-    localStorage.setItem(KEY_PLANES,    JSON.stringify(d.planes    || {}));
-    localStorage.setItem(KEY_POR_HACER, JSON.stringify(d.porHacer  || []));
-    localStorage.setItem(KEY_HIST,      JSON.stringify(d.historial || []));
-    renderAll();
-    if (document.getElementById('view-historial').classList.contains('visible')) {
-      renderHistorial();
-    }
+    localStorage.setItem(KEY_PLANES, JSON.stringify(d.planesDiarios || {}));
+    localStorage.setItem(KEY_BANDEJA, JSON.stringify(d.tareasPorHacer || []));
+    localStorage.setItem(KEY_HISTORIAL, JSON.stringify(d.historial || []));
+    renderTodo();
   }
 
   function sincronizarBidireccional() {
     if (!fbUser) return;
     var btnSync = document.getElementById('btn-sync');
     if (btnSync) btnSync.disabled = true;
-    showToast("🔄 Sincronizando…");
+    showToast('🔄 Sincronizando…');
 
     fbDb.collection('usuarios').doc(fbUser.uid).get()
       .then(function(doc) {
@@ -1026,19 +1072,19 @@
         }
         var d = doc.data().gestorPlanesDiarios;
         var tsNube = d.lastUpdate || 0;
-        var tsUltimaSubida = parseInt(localStorage.getItem(KEY_ULT_SUBIDA)) || 0;
+        var tsUltimaSubida = parseInt(localStorage.getItem(KEY_ULTIMA_SUB), 10) || 0;
 
         if (tsNube > tsUltimaSubida) {
           aplicarDatosNube(d);
-          localStorage.setItem(KEY_ULT_SUBIDA, tsNube);
-          showToast("📲 Datos actualizados desde la nube");
+          localStorage.setItem(KEY_ULTIMA_SUB, tsNube);
+          showToast('📲 Datos actualizados desde la nube');
         } else {
           return subirANube(false);
         }
       })
       .catch(function(e) {
         console.error(e);
-        showToast("❌ Error al sincronizar");
+        showToast('❌ Error al sincronizar');
       })
       .finally(function() {
         if (btnSync) btnSync.disabled = false;
@@ -1047,28 +1093,28 @@
 
   fbAuth.onAuthStateChanged(function(user) {
     fbUser = user;
-    const userText   = document.getElementById('sync-user-text');
+    const userText = document.getElementById('sync-user-text');
     const btnSignout = document.getElementById('btn-signout');
-    const syncLabel  = document.getElementById('sync-label');
+    const syncLabel = document.getElementById('sync-label');
 
     if (user) {
       userText.style.display = 'inline';
       userText.textContent = user.displayName || user.email;
       btnSignout.style.display = 'inline';
-      syncLabel.textContent = "Sincronizar";
+      syncLabel.textContent = 'Sincronizar';
       sincronizarBidireccional();
     } else {
       userText.style.display = 'none';
       btnSignout.style.display = 'none';
-      syncLabel.textContent = "Sincronizar tareas";
+      syncLabel.textContent = 'Sincronizar planes';
     }
   });
 
   function handleSync() {
     if (!fbUser) {
       fbAuth.signInWithPopup(fbProvider)
-        .then(function() { showToast("Sesión iniciada"); })
-        .catch(function(e) { showToast("Error al conectar: " + e.message); });
+        .then(function() { showToast('Sesión iniciada'); })
+        .catch(function(e) { showToast('Error al conectar: ' + e.message); });
     } else {
       sincronizarBidireccional();
     }
@@ -1077,279 +1123,389 @@
   function fbSignOut() {
     fbAuth.signOut().then(() => {
       fbUser = null;
-      showToast("Sesión cerrada");
+      showToast('Sesión cerrada');
     });
   }
 
-  // ══════════════════════════════════════════
-  //  MODAL GENÉRICO
-  // ══════════════════════════════════════════
-  let modalAction = null;
-
-  function abrirModal(titulo, bodyHtml, onConfirm, confirmText) {
-    document.getElementById('modal-title').textContent = titulo;
-    document.getElementById('modal-body').innerHTML = bodyHtml;
-    const confirmBtn = document.getElementById('modal-confirm');
-    if (onConfirm) {
-      confirmBtn.style.display = '';
-      confirmBtn.textContent = confirmText || 'Aceptar';
-    } else {
-      confirmBtn.style.display = 'none';
-    }
-    modalAction = onConfirm;
-    document.getElementById('modal-overlay').classList.add('visible');
+  // ── Navegación y Planes Diarios ──
+  function seleccionarFecha(fechaISO) {
+    fechaActiva = fechaISO;
+    editando = null;
+    document.getElementById('selector-fecha').value = fechaISO;
+    renderNavegacion();
+    renderSemana();
+    renderPlanActivo();
   }
 
-  function cerrarModal() {
-    document.getElementById('modal-overlay').classList.remove('visible');
-    modalAction = null;
+  function renderNavegacion() {
+    const hoyISO = obtenerHoyISO();
+    const mananaISO = obtenerMananaISO();
+    document.getElementById('tab-hoy').classList.toggle('active', fechaActiva === hoyISO);
+    document.getElementById('tab-manana').classList.toggle('active', fechaActiva === mananaISO);
+    document.getElementById('selector-fecha').value = fechaActiva;
   }
 
-  function confirmarModal() {
-    if (modalAction) modalAction();
-  }
-
-  // ══════════════════════════════════════════
-  //  RENDER: SELECTOR + BARRA SEMANAL
-  // ══════════════════════════════════════════
-  function renderSelector() {
-    const hoyBtn    = document.getElementById('btn-plan-hoy');
-    const mananaBtn = document.getElementById('btn-plan-manana');
-    const picker    = document.getElementById('plan-fecha-picker');
-    if (!hoyBtn) return;
-    hoyBtn.classList.toggle('active', fechaActiva === getHoy());
-    mananaBtn.classList.toggle('active', fechaActiva === getManana());
-    picker.value = fechaActiva;
-  }
-
-  function renderWeeklyBar() {
-    const cont = document.getElementById('weekly-bar');
-    if (!cont) return;
-    cont.innerHTML = '';
+  function renderSemana() {
+    const cont = document.getElementById('week-strip');
     const planes = cargarPlanes();
-    const dias = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-    const ahora = new Date();
+    const hoyISO = obtenerHoyISO();
+    const diasSemana = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 
+    const base = new Date();
+    let html = '';
     for (let i = 0; i < 7; i++) {
-      const d = new Date(ahora);
-      d.setDate(d.getDate() + i);
-      const iso = formatISO(d);
-      const plan = planes[iso];
-      const isActive = iso === fechaActiva;
-      const isToday = i === 0;
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      const iso = toISODateLocal(d);
+      const tareas = planes[iso] || [];
+      const isAct = iso === fechaActiva;
+      const isHoy = iso === hoyISO;
+      const classes = ['week-day', isAct ? 'active' : '', isHoy ? 'is-today' : ''].filter(Boolean).join(' ');
+      html += `
+        <button type="button" class="${classes}" onclick="seleccionarFecha('${iso}')" title="${escHtml(formatFechaCompleta(iso))}">
+          <span class="week-day-name">${diasSemana[d.getDay()]}</span>
+          <span class="week-day-num">${d.getDate()}</span>
+          <span class="week-day-count ${tareas.length ? 'has-tasks' : ''}">${tareas.length}</span>
+        </button>`;
+    }
+    cont.innerHTML = html;
+  }
 
-      let countHtml;
-      if (!plan) {
-        countHtml = '<div class="wd-count empty">—</div>';
-      } else if (plan.length === 0) {
-        countHtml = '<div class="wd-count zero">0</div>';
-      } else {
-        countHtml = '<div class="wd-count">' + plan.length + '</div>';
-      }
+  // Modal Añadir plan diario
+  function abrirModalNuevoPlan() {
+    document.getElementById('input-fecha-nuevo-plan').value = fechaActiva;
+    document.getElementById('modal-nuevo-plan').classList.add('open');
+  }
 
-      const div = document.createElement('div');
-      div.className = 'week-day' +
-        (isActive ? ' active' : '') +
-        (isToday ? ' today' : '');
-      div.innerHTML =
-        '<div class="wd-name">' + (isToday ? 'Hoy' : dias[d.getDay()]) + '</div>' +
-        '<div class="wd-num">' + d.getDate() + '</div>' +
-        countHtml;
+  function cerrarModalNuevoPlan() {
+    document.getElementById('modal-nuevo-plan').classList.remove('open');
+  }
 
-      (function(fecha) {
-        div.onclick = function() {
-          fechaActiva = fecha;
-          renderAll();
-        };
-      })(iso);
+  function confirmarNuevoPlan() {
+    const fecha = document.getElementById('input-fecha-nuevo-plan').value;
+    if (!fecha) {
+      showToast('Elige una fecha válida');
+      return;
+    }
+    crearOAbrirPlan(fecha);
+  }
 
-      cont.appendChild(div);
+  function crearOAbrirPlan(fechaISO) {
+    const planes = cargarPlanes();
+    const yaExiste = Object.prototype.hasOwnProperty.call(planes, fechaISO);
+    if (!yaExiste) {
+      planes[fechaISO] = [];
+      guardarPlanes(planes);
+      showToast(`📅 Plan creado para ${formatFechaLeg(fechaISO)}`);
+    } else {
+      showToast(`ℹ️ Ya existía un plan para ${formatFechaLeg(fechaISO)}`);
+    }
+    cerrarModalNuevoPlan();
+    seleccionarFecha(fechaISO);
+  }
+
+  // ── Helper para acceder a las listas por nombre ──
+  function getListaArray(lista) {
+    if (lista === 'plan') {
+      const planes = cargarPlanes();
+      return planes[fechaActiva] || [];
+    }
+    if (lista === 'bandeja') return cargarArray(KEY_BANDEJA);
+    if (lista === 'historial') return cargarArray(KEY_HISTORIAL);
+    return [];
+  }
+
+  function setListaArray(lista, arr) {
+    if (lista === 'plan') {
+      const planes = cargarPlanes();
+      planes[fechaActiva] = arr;
+      guardarPlanes(planes);
+    } else if (lista === 'bandeja') {
+      guardarArray(KEY_BANDEJA, arr);
+    } else if (lista === 'historial') {
+      guardarArray(KEY_HISTORIAL, arr);
     }
   }
 
-  // ══════════════════════════════════════════
-  //  RENDER: CONSTRUCTOR DE TASK ITEM
-  // ══════════════════════════════════════════
-  function buildTaskItem(t, idx, tipo) {
+  function renderLista(lista) {
+    if (lista === 'plan') {
+      renderSemana();
+      renderPlanActivo();
+    } else if (lista === 'bandeja') {
+      renderBandeja();
+    } else if (lista === 'historial') {
+      renderHistorial();
+    }
+  }
+
+  // ── Renderizado genérico de tarea ──
+  function crearElementoTarea(lista, t, i, total) {
     const li = document.createElement('li');
     li.className = 'task-item';
-    li.dataset.index = idx;
-    li.dataset.tipo = tipo;
-    li.draggable = true;
+    li.dataset.index = i;
+    li.dataset.lista = lista;
 
-    // Checkbox o icono según tipo
-    let checkHtml;
-    if (tipo === 'hist') {
-      checkHtml = '<span class="hist-check-icon">✓</span>';
+    const isEditing = editando && editando.lista === lista && editando.index === i;
+    li.draggable = !isEditing;
+
+    const upDisabled = i === 0 ? 'disabled' : '';
+    const downDisabled = i === total - 1 ? 'disabled' : '';
+
+    let middleHtml = '';
+    if (lista === 'historial') {
+      middleHtml = `<span class="hist-dot" title="Tarea completada"></span>`;
     } else {
-      checkHtml = '<input type="checkbox" class="task-check" id="chk-' + tipo + '-' + idx +
-        '" onchange="completarTarea(\'' + tipo + '\', ' + idx + ')"/>';
+      middleHtml = `<input type="checkbox" class="task-check" id="chk-${lista}-${i}"
+        title="Marcar como completada" onchange="completarTarea('${lista}', ${i})"/>`;
     }
 
-    // Botones de acción
-    let actionsHtml = '';
-    if (tipo === 'plan') {
-      actionsHtml =
-        '<button class="btn-icon" title="Subir" onclick="moverTarea(\'plan\', ' + idx + ', -1)">▲</button>' +
-        '<button class="btn-icon" title="Bajar" onclick="moverTarea(\'plan\', ' + idx + ', 1)">▼</button>' +
-        '<button class="btn-edit" title="Editar" onclick="iniciarEdicion(\'plan\', ' + idx + ')">✏️</button>' +
-        '<button class="btn-delete" title="Eliminar" onclick="eliminarTarea(\'plan\', ' + idx + ')">✕</button>';
-    } else if (tipo === 'porhacer') {
-      actionsHtml =
-        '<button class="btn-icon" title="Subir" onclick="moverTarea(\'porhacer\', ' + idx + ', -1)">▲</button>' +
-        '<button class="btn-icon" title="Bajar" onclick="moverTarea(\'porhacer\', ' + idx + ', 1)">▼</button>' +
-        '<button class="btn-send" onclick="abrirModalEnviar(' + idx + ')">📆 Enviar a plan</button>' +
-        '<button class="btn-edit" title="Editar" onclick="iniciarEdicion(\'porhacer\', ' + idx + ')">✏️</button>' +
-        '<button class="btn-delete" title="Eliminar" onclick="eliminarTarea(\'porhacer\', ' + idx + ')">✕</button>';
-    } else if (tipo === 'hist') {
-      actionsHtml =
-        '<button class="btn-icon" title="Subir" onclick="moverTarea(\'hist\', ' + idx + ', -1)">▲</button>' +
-        '<button class="btn-icon" title="Bajar" onclick="moverTarea(\'hist\', ' + idx + ', 1)">▼</button>' +
-        '<button class="btn-send" onclick="abrirModalDevolver(' + idx + ')">↩ Devolver</button>' +
-        '<button class="btn-edit" title="Editar" onclick="iniciarEdicion(\'hist\', ' + idx + ')">✏️</button>' +
-        '<button class="btn-delete" title="Eliminar" onclick="eliminarTarea(\'hist\', ' + idx + ')">✕</button>';
+    let bodyHtml = '';
+    if (isEditing) {
+      bodyHtml = `
+        <div class="edit-box">
+          <input type="text" class="edit-input" id="edit-titulo-${lista}-${i}"
+            value="${escHtml(t.titulo)}" placeholder="Título obligatorio"
+            onkeydown="if(event.key==='Enter') guardarEdicion('${lista}', ${i}); if(event.key==='Escape') cancelarEdicion('${lista}')"/>
+          <textarea class="edit-textarea" id="edit-desc-${lista}-${i}"
+            placeholder="Descripción libre opcional…">${escHtml(t.descripcion || '')}</textarea>
+          <div class="edit-buttons">
+            <button class="btn-save" onclick="guardarEdicion('${lista}', ${i})">Guardar</button>
+            <button class="btn-cancel-edit" onclick="cancelarEdicion('${lista}')">Cancelar</button>
+          </div>
+        </div>`;
+    } else {
+      let extraActions = '';
+      if (lista === 'bandeja') {
+        extraActions = `<button class="btn-move" onclick="abrirModalMover('bandeja', ${i})">📅 Enviar a plan</button>`;
+      } else if (lista === 'historial') {
+        extraActions = `<button class="btn-return" onclick="abrirModalMover('historial', ${i})">↩ Reactivar</button>`;
+      }
+
+      const descHtml = t.descripcion
+        ? `<div class="task-desc">${escHtml(t.descripcion)}</div>`
+        : '';
+
+      bodyHtml = `
+        <div class="task-label">${escHtml(t.titulo)}</div>
+        ${descHtml}
+        <div class="task-actions">
+          ${extraActions}
+          <button class="btn-edit" title="Editar tarea" onclick="iniciarEdicion('${lista}', ${i})">✏️</button>
+          <button class="btn-delete" title="Eliminar tarea" onclick="eliminarTarea('${lista}', ${i})">✕</button>
+        </div>`;
     }
 
-    const descHtml = t.descripcion
-      ? '<div class="task-desc" id="desc-' + tipo + '-' + idx + '">' + escHtml(t.descripcion) + '</div>'
-      : '';
+    li.innerHTML = `
+      <div class="reorder-controls">
+        <span class="drag-handle" title="Arrastrar para reordenar">⠿</span>
+        <div class="order-arrows">
+          <button type="button" class="btn-order" title="Subir" ${upDisabled} onclick="moverPosicion('${lista}', ${i}, -1)">▲</button>
+          <button type="button" class="btn-order" title="Bajar" ${downDisabled} onclick="moverPosicion('${lista}', ${i}, 1)">▼</button>
+        </div>
+      </div>
+      ${middleHtml}
+      <div class="task-body">${bodyHtml}</div>`;
 
-    li.innerHTML =
-      '<span class="drag-handle" title="Arrastrar para reordenar">⠿</span>' +
-      checkHtml +
-      '<div class="task-body">' +
-        '<label class="task-label" id="lbl-' + tipo + '-' + idx + '">' + escHtml(t.titulo) + '</label>' +
-        descHtml +
-        '<div class="task-actions" id="act-' + tipo + '-' + idx + '">' + actionsHtml + '</div>' +
-      '</div>';
-
-    li.addEventListener('dragstart', onDragStart);
-    li.addEventListener('dragover',  onDragOver);
-    li.addEventListener('dragleave', onDragLeave);
-    li.addEventListener('drop',      onDrop);
-    li.addEventListener('dragend',   onDragEnd);
+    if (!isEditing) {
+      li.addEventListener('dragstart', onDragStart);
+      li.addEventListener('dragover', onDragOver);
+      li.addEventListener('dragleave', onDragLeave);
+      li.addEventListener('drop', onDrop);
+      li.addEventListener('dragend', onDragEnd);
+    }
 
     return li;
   }
 
-  // ══════════════════════════════════════════
-  //  RENDER: PLAN ACTIVO
-  // ══════════════════════════════════════════
-  function renderActivePlan() {
-    const tareas = getPlan(fechaActiva) || [];
-    const titleEl = document.getElementById('active-plan-title');
-    const badgeEl = document.getElementById('active-plan-badge');
+  function renderPlanActivo() {
+    const planes = cargarPlanes();
+    const tareas = planes[fechaActiva] || [];
     const ul = document.getElementById('list-plan-activo');
-    if (!ul) return;
-
-    const esHoy = fechaActiva === getHoy();
-    const esManana = fechaActiva === getManana();
-    const etiqueta = esHoy ? 'hoy' : (esManana ? 'mañana' : formatFechaLeg(fechaActiva));
-    titleEl.textContent = '☀️ Plan de ' + etiqueta;
-    badgeEl.textContent = tareas.length;
-
     ul.innerHTML = '';
+
+    const hoyISO = obtenerHoyISO();
+    const mananaISO = obtenerMananaISO();
+    let prefijo = '📅';
+    let etiqueta = formatFechaCompleta(fechaActiva);
+    if (fechaActiva === hoyISO) { prefijo = '☀️'; etiqueta = `Hoy · ${formatFechaLeg(fechaActiva)}`; }
+    else if (fechaActiva === mananaISO) { prefijo = '🌤'; etiqueta = `Mañana · ${formatFechaLeg(fechaActiva)}`; }
+
+    document.getElementById('titulo-plan-activo').textContent = `${prefijo} Plan: ${etiqueta}`;
+    document.getElementById('badge-plan-activo').textContent = tareas.length;
+
     if (!tareas.length) {
-      ul.innerHTML = '<li class="empty-state">Sin tareas en este plan 📝</li>';
+      ul.innerHTML = '<li class="empty-state">No hay tareas en este plan diario todavía.</li>';
       return;
     }
-    tareas.forEach(function(t, i) {
-      ul.appendChild(buildTaskItem(t, i, 'plan'));
-    });
+
+    tareas.forEach((t, i) => ul.appendChild(crearElementoTarea('plan', t, i, tareas.length)));
   }
 
-  // ══════════════════════════════════════════
-  //  RENDER: TAREAS POR HACER
-  // ══════════════════════════════════════════
-  function renderPorHacer() {
-    const tareas = cargarPorHacer();
-    const ul = document.getElementById('list-por-hacer');
-    const badge = document.getElementById('badge-por-hacer');
-    if (!ul) return;
-    badge.textContent = tareas.length;
-
+  function renderBandeja() {
+    const tareas = cargarArray(KEY_BANDEJA);
+    const ul = document.getElementById('list-bandeja');
     ul.innerHTML = '';
+    document.getElementById('badge-bandeja').textContent = tareas.length;
+
     if (!tareas.length) {
-      ul.innerHTML = '<li class="empty-state">Sin tareas pendientes de asignar 👍</li>';
+      ul.innerHTML = '<li class="empty-state">No hay tareas sueltas por hacer.</li>';
       return;
     }
-    tareas.forEach(function(t, i) {
-      ul.appendChild(buildTaskItem(t, i, 'porhacer'));
-    });
+
+    tareas.forEach((t, i) => ul.appendChild(crearElementoTarea('bandeja', t, i, tareas.length)));
   }
 
-  // ══════════════════════════════════════════
-  //  RENDER: HISTORIAL
-  // ══════════════════════════════════════════
   function renderHistorial() {
-    const hist = cargarHistorial();
-    const cont = document.getElementById('hist-content');
-    const badge = document.getElementById('badge-hist');
-    const btnClear = document.getElementById('btn-clear-hist');
-    if (badge) badge.textContent = hist.length;
-    if (btnClear) btnClear.disabled = !hist.length;
-    if (!cont) return;
+    const tareas = cargarArray(KEY_HISTORIAL);
+    const ul = document.getElementById('list-historial');
+    ul.innerHTML = '';
+    document.getElementById('badge-hist').textContent = tareas.length;
+    document.getElementById('btn-clear-hist').disabled = !tareas.length;
 
-    cont.innerHTML = '';
-    if (!hist.length) {
-      cont.innerHTML = '<div class="empty-state" style="padding:28px">No hay tareas completadas aún.</div>';
+    if (!tareas.length) {
+      ul.innerHTML = '<li class="empty-state" style="padding:28px">No hay tareas completadas en el historial.</li>';
       return;
     }
-    const ul = document.createElement('ul');
-    ul.className = 'task-list';
-    ul.style.padding = '0 8px 8px';
-    hist.forEach(function(t, i) {
-      ul.appendChild(buildTaskItem(t, i, 'hist'));
-    });
-    cont.appendChild(ul);
+
+    tareas.forEach((t, i) => ul.appendChild(crearElementoTarea('historial', t, i, tareas.length)));
   }
 
-  // ══════════════════════════════════════════
-  //  RENDER GLOBAL
-  // ══════════════════════════════════════════
-  function renderAll() {
-    renderSelector();
-    renderWeeklyBar();
-    renderActivePlan();
-    renderPorHacer();
+  function renderTodo() {
+    renderNavegacion();
+    renderSemana();
+    renderPlanActivo();
+    renderBandeja();
     if (document.getElementById('view-historial').classList.contains('visible')) {
       renderHistorial();
     }
   }
 
-  // ══════════════════════════════════════════
-  //  NAVEGACIÓN DE FECHAS
-  // ══════════════════════════════════════════
-  function seleccionarFecha(modo, fechaInput) {
-    if (modo === 'hoy') fechaActiva = getHoy();
-    else if (modo === 'manana') fechaActiva = getManana();
-    else if (modo === 'picker') {
-      if (!fechaInput) { renderSelector(); return; }
-      fechaActiva = fechaInput;
-    }
-    renderAll();
+  // ── Añadir tareas ──
+  function agregarTareaPlan() {
+    const inpTitulo = document.getElementById('nuevo-titulo-plan');
+    const inpDesc = document.getElementById('nueva-desc-plan');
+    const titulo = inpTitulo.value.trim();
+    const descripcion = inpDesc.value.trim();
+    if (!titulo) { inpTitulo.focus(); return; }
+
+    const planes = cargarPlanes();
+    if (!Array.isArray(planes[fechaActiva])) planes[fechaActiva] = [];
+    planes[fechaActiva].push({ id: generarId(), titulo, descripcion });
+    guardarPlanes(planes);
+
+    inpTitulo.value = '';
+    inpDesc.value = '';
+    inpTitulo.focus();
+    renderSemana();
+    renderPlanActivo();
+    showToast('✅ Tarea añadida al plan');
   }
 
-  // ══════════════════════════════════════════
-  //  DRAG & DROP
-  // ══════════════════════════════════════════
-  let dragSrcTipo = null;
+  function agregarTareaBandeja() {
+    const inpTitulo = document.getElementById('nuevo-titulo-bandeja');
+    const inpDesc = document.getElementById('nueva-desc-bandeja');
+    const titulo = inpTitulo.value.trim();
+    const descripcion = inpDesc.value.trim();
+    if (!titulo) { inpTitulo.focus(); return; }
+
+    const bandeja = cargarArray(KEY_BANDEJA);
+    bandeja.push({ id: generarId(), titulo, descripcion });
+    guardarArray(KEY_BANDEJA, bandeja);
+
+    inpTitulo.value = '';
+    inpDesc.value = '';
+    inpTitulo.focus();
+    renderBandeja();
+    showToast('📥 Tarea añadida a la bandeja');
+  }
+
+  // ── Completar / Eliminar / Reordenar / Editar ──
+  function completarTarea(lista, i) {
+    const arr = getListaArray(lista);
+    if (!arr[i]) return;
+    const [tarea] = arr.splice(i, 1);
+    setListaArray(lista, arr);
+
+    const hist = cargarArray(KEY_HISTORIAL);
+    hist.push({ id: tarea.id, titulo: tarea.titulo, descripcion: tarea.descripcion || '' });
+    guardarArray(KEY_HISTORIAL, hist);
+
+    renderLista(lista);
+    if (document.getElementById('view-historial').classList.contains('visible')) {
+      renderHistorial();
+    }
+    showToast('🎉 Tarea completada');
+  }
+
+  function eliminarTarea(lista, i) {
+    const arr = getListaArray(lista);
+    if (!arr[i]) return;
+    arr.splice(i, 1);
+    setListaArray(lista, arr);
+    renderLista(lista);
+    showToast('🗑 Tarea eliminada');
+  }
+
+  function moverPosicion(lista, index, delta) {
+    const arr = getListaArray(lista);
+    const nuevoIndex = index + delta;
+    if (nuevoIndex < 0 || nuevoIndex >= arr.length) return;
+    const [item] = arr.splice(index, 1);
+    arr.splice(nuevoIndex, 0, item);
+    setListaArray(lista, arr);
+    renderLista(lista);
+    showToast('↕️ Orden actualizado');
+  }
+
+  function iniciarEdicion(lista, index) {
+    editando = { lista, index };
+    renderLista(lista);
+    setTimeout(() => {
+      const inp = document.getElementById(`edit-titulo-${lista}-${index}`);
+      if (inp) { inp.focus(); inp.select(); }
+    }, 30);
+  }
+
+  function guardarEdicion(lista, index) {
+    const inpTitulo = document.getElementById(`edit-titulo-${lista}-${index}`);
+    const inpDesc = document.getElementById(`edit-desc-${lista}-${index}`);
+    if (!inpTitulo) return;
+    const nuevoTitulo = inpTitulo.value.trim();
+    const nuevaDesc = inpDesc ? inpDesc.value.trim() : '';
+    if (!nuevoTitulo) { inpTitulo.focus(); return; }
+
+    const arr = getListaArray(lista);
+    if (arr[index]) {
+      arr[index].titulo = nuevoTitulo;
+      arr[index].descripcion = nuevaDesc;
+      setListaArray(lista, arr);
+    }
+    editando = null;
+    renderLista(lista);
+    showToast('✏️ Tarea actualizada');
+  }
+
+  function cancelarEdicion(lista) {
+    editando = null;
+    renderLista(lista);
+  }
+
+  // ── Drag & Drop ──
   let dragSrcIndex = null;
+  let dragSrcLista = null;
 
   function onDragStart(e) {
-    dragSrcTipo = this.dataset.tipo;
-    dragSrcIndex = parseInt(this.dataset.index);
+    dragSrcIndex = parseInt(this.dataset.index, 10);
+    dragSrcLista = this.dataset.lista;
     this.classList.add('dragging');
     e.dataTransfer.effectAllowed = 'move';
   }
 
   function onDragOver(e) {
-    if (this.dataset.tipo !== dragSrcTipo) return;
+    if (this.dataset.lista !== dragSrcLista) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    this.parentNode.querySelectorAll('.task-item').forEach(function(el) {
-      el.classList.remove('drag-over');
-    });
+    this.parentNode.querySelectorAll('.task-item').forEach(el => el.classList.remove('drag-over'));
     this.classList.add('drag-over');
   }
 
@@ -1359,57 +1515,159 @@
 
   function onDrop(e) {
     e.stopPropagation();
-    const targetTipo = this.dataset.tipo;
-    const targetIndex = parseInt(this.dataset.index);
-    if (dragSrcTipo === null || targetTipo !== dragSrcTipo || dragSrcIndex === targetIndex) return;
-    const lista = getLista(targetTipo);
-    const moved = lista.splice(dragSrcIndex, 1)[0];
-    lista.splice(targetIndex, 0, moved);
-    setLista(targetTipo, lista);
-    if (targetTipo === 'plan') renderActivePlan();
-    else if (targetTipo === 'porhacer') renderPorHacer();
-    else if (targetTipo === 'hist') renderHistorial();
+    const targetLista = this.dataset.lista;
+    const targetIndex = parseInt(this.dataset.index, 10);
+    if (dragSrcIndex === null || targetLista !== dragSrcLista || dragSrcIndex === targetIndex) return;
+
+    const arr = getListaArray(targetLista);
+    const [moved] = arr.splice(dragSrcIndex, 1);
+    arr.splice(targetIndex, 0, moved);
+    setListaArray(targetLista, arr);
+    renderLista(targetLista);
     showToast('↕️ Orden actualizado');
   }
 
   function onDragEnd() {
-    document.querySelectorAll('.task-list .task-item').forEach(function(el) {
-      el.classList.remove('dragging', 'drag-over');
-    });
-    dragSrcTipo = null;
+    document.querySelectorAll('.task-item').forEach(el => el.classList.remove('dragging', 'drag-over'));
     dragSrcIndex = null;
+    dragSrcLista = null;
   }
 
-  // ══════════════════════════════════════════
-  //  ACCIONES SOBRE TAREAS
-  // ══════════════════════════════════════════
-  function completarTarea(tipo, idx) {
-    const lista = getLista(tipo);
-    const tarea = lista[idx];
+  // ── Modal para mover tarea (desde Bandeja o Historial) ──
+  function abrirModalMover(origen, index) {
+    const arr = getListaArray(origen);
+    const tarea = arr[index];
     if (!tarea) return;
 
-    // Mover al historial
-    const hist = cargarHistorial();
-    hist.push({
-      id: tarea.id || uid(),
-      titulo: tarea.titulo,
-      descripcion: tarea.descripcion || ''
-    });
-    guardarHistorial(hist);
+    modalMoverCtx = { origen, index };
+    document.getElementById('modal-mover-titulo').textContent =
+      origen === 'historial' ? 'Reactivar tarea' : 'Enviar a un plan diario';
+    document.getElementById('modal-mover-tarea-nombre').textContent = `"${tarea.titulo}"`;
 
-    lista.splice(idx, 1);
-    setLista(tipo, lista);
+    const select = document.getElementById('modal-mover-select');
+    select.innerHTML = '';
 
-    renderAll();
-    showToast('🎉 ¡Tarea completada!');
+    if (origen === 'historial') {
+      const optBandeja = document.createElement('option');
+      optBandeja.value = 'BANDEJA';
+      optBandeja.textContent = '📥 Tareas por hacer (Bandeja general)';
+      select.appendChild(optBandeja);
+    }
+
+    const planes = cargarPlanes();
+    const fechas = Object.keys(planes).sort();
+    const hoyISO = obtenerHoyISO();
+
+    // Asegurar que al menos exista opción rápida para hoy si no hay planes creados
+    if (!fechas.length) {
+      const opt = document.createElement('option');
+      opt.value = hoyISO;
+      opt.textContent = `📅 Plan de Hoy (${formatFechaLeg(hoyISO)}) — se creará`;
+      select.appendChild(opt);
+    } else {
+      fechas.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = `📅 ${formatFechaLeg(f)} (${(planes[f] || []).length} tarea(s))`;
+        select.appendChild(opt);
+      });
+    }
+
+    document.getElementById('modal-mover').classList.add('open');
   }
 
-  function eliminarTarea(tipo, idx) {
-    const lista = getLista(tipo);
-    if (!lista[idx]) return;
-    lista.splice(idx, 1);
-    setLista(tipo, lista);
-    if (tipo === 'plan') renderActivePlan();
-    else if (tipo === 'porhacer') renderPorHacer();
-    else if (tipo === 'hist') renderHistorial();
-    if (
+  function cerrarModalMover() {
+    document.getElementById('modal-mover').classList.remove('open');
+    modalMoverCtx = null;
+  }
+
+  function confirmarMoverTarea() {
+    if (!modalMoverCtx) return;
+    const { origen, index } = modalMoverCtx;
+    const destino = document.getElementById('modal-mover-select').value;
+    if (!destino) return;
+
+    const arrOrigen = getListaArray(origen);
+    if (!arrOrigen[index]) return;
+    const [tarea] = arrOrigen.splice(index, 1);
+    setListaArray(origen, arrOrigen);
+
+    const limpia = { id: tarea.id, titulo: tarea.titulo, descripcion: tarea.descripcion || '' };
+
+    if (destino === 'BANDEJA') {
+      const bandeja = cargarArray(KEY_BANDEJA);
+      bandeja.push(limpia);
+      guardarArray(KEY_BANDEJA, bandeja);
+      showToast('📥 Tarea devuelta a Tareas por hacer');
+    } else {
+      const planes = cargarPlanes();
+      if (!Array.isArray(planes[destino])) planes[destino] = [];
+      planes[destino].push(limpia);
+      guardarPlanes(planes);
+      showToast(`📅 Tarea movida al plan del ${formatFechaLeg(destino)}`);
+    }
+
+    cerrarModalMover();
+    renderTodo();
+  }
+
+  // ── Borrar todo el historial ──
+  function borrarHistorial() {
+    const hist = cargarArray(KEY_HISTORIAL);
+    if (!hist.length) return;
+    const ok = confirm(`¿Borrar todo el historial?
+
+Se eliminarán ${hist.length} tarea(s) completada(s). Esta acción no se puede deshacer.`);
+    if (!ok) return;
+    guardarArray(KEY_HISTORIAL, []);
+    renderHistorial();
+    showToast('🗑 Historial borrado');
+  }
+
+  // ── Toggle Historial ──
+  function toggleHistorial() {
+    editando = null;
+    const vp = document.getElementById('view-principal');
+    const vh = document.getElementById('view-historial');
+    const btn = document.getElementById('btn-toggle-hist');
+    const showing = vh.classList.contains('visible');
+    if (showing) {
+      vh.classList.remove('visible');
+      vp.classList.remove('hidden');
+      btn.classList.remove('active');
+      btn.textContent = '📂 Historial';
+      renderTodo();
+    } else {
+      renderHistorial();
+      vp.classList.add('hidden');
+      vh.classList.add('visible');
+      btn.classList.add('active');
+      btn.textContent = '← Volver';
+    }
+  }
+
+  // ── INIT ──
+  setHeaderDate();
+  renderTodo();
+</script>
+
+<script>
+  (function() {
+    var btn = document.createElement('button');
+    btn.textContent = '← Volver';
+    btn.style.cssText = [
+      'position:fixed', 'bottom:18px', 'left:18px', 'z-index:9999',
+      'background:#1C1A17', 'color:#F7F3EC', 'border:none',
+      'border-radius:20px', 'padding:8px 16px',
+      "font-family:'DM Sans',sans-serif", 'font-size:0.8rem',
+      'cursor:pointer', 'box-shadow:0 2px 8px rgba(0,0,0,0.25)',
+      'opacity:0.75', 'transition:opacity 0.2s'
+    ].join(';');
+    btn.onmouseenter = function() { btn.style.opacity = '1'; };
+    btn.onmouseleave = function() { btn.style.opacity = '0.75'; };
+    btn.onclick = function() { history.back(); };
+    document.body.appendChild(btn);
+  })();
+</script>
+</body>
+</html>
