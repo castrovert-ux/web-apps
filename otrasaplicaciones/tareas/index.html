@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Plan y Diario</title>
-  <meta name="theme-color" content="#1C1A17">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gestor de Planes Diarios</title>
+  <link rel="icon" href="icon1.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Firebase Librerías -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -17,556 +19,800 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --cream:#F7F3EC; --warm-white:#FDFAF5; --ink:#1C1A17; --ink-light:#4A4640;
-      --ink-muted:#9A9490; --amber:#D4820A; --amber-light:#F5C064; --amber-pale:#FDF0D8;
-      --sage:#5A7A5C; --sage-pale:#E8F0E8; --slate:#3F6C8F; --slate-pale:#E3EDF5;
-      --rose:#C0584A; --rose-pale:#FAE8E6; --border:#E2DDD6; --shadow:rgba(28,26,23,0.08);
-      --cat-trabajo:#3F6C8F; --cat-estudio:#D4820A; --cat-salud:#5A7A5C;
-      --cat-ocio:#C0584A; --cat-personal:#8B6B9E; --cat-otro:#9A9490;
+      --cream: #F7F3EC;
+      --warm-white: #FDFAF5;
+      --ink: #1C1A17;
+      --ink-light: #4A4640;
+      --ink-muted: #9A9490;
+      --amber: #D4820A;
+      --amber-light: #F5C064;
+      --amber-pale: #FDF0D8;
+      --sage: #5A7A5C;
+      --sage-pale: #E8F0E8;
+      --rose: #C0584A;
+      --rose-pale: #FAE8E6;
+      --border: #E2DDD6;
+      --shadow: rgba(28,26,23,0.08);
     }
 
     html { font-size: 16px; }
-    body {
-      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--cream); color: var(--ink);
-      min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased;
-    }
 
-    /* ── SYNC BAR ── */
-    #sync-bar {
-      background: var(--ink); display: flex; align-items: center; justify-content: flex-end;
-      gap: 8px; padding: 5px 18px; border-bottom: 1px solid rgba(255,255,255,0.06);
-      flex-wrap: wrap;
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
     }
-    #sync-bar button { background: none; border: none; cursor: pointer; font-family: inherit; }
-    .btn-sync {
-      border: 1.5px solid rgba(245,192,100,0.4) !important;
-      color: var(--amber-light) !important;
-      padding: 5px 12px !important; border-radius: 20px !important;
-      font-size: 0.75rem !important; font-weight: 500;
-      transition: background 0.2s, color 0.2s;
-    }
-    .btn-sync:hover { background: var(--amber-light) !important; color: var(--ink) !important; }
-    .btn-sync:disabled { opacity: 0.5; cursor: wait; }
-    #sync-user-text { font-size: 10px; color: rgba(255,255,255,.35); }
-    #btn-signout { color: rgba(255,255,255,.3); font-size: 10px; text-transform: uppercase; }
-    #btn-signout:hover { color: rgba(255,255,255,.6); }
-    #btn-import-old {
-      border: 1.5px solid rgba(90,122,92,0.5) !important;
-      color: #9CC49E !important; padding: 5px 12px !important;
-      border-radius: 20px !important; font-size: 0.75rem !important; font-weight: 500;
-    }
-    #btn-import-old:hover { background: var(--sage) !important; color: #fff !important; }
 
     /* ── HEADER ── */
-    .sticky-top { position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
-    header { background: var(--ink); color: var(--cream); padding: 10px 18px 13px; }
-    .header-left { display: flex; flex-direction: column; gap: 2px; }
-    header h1 {
-      font-family: 'DM Serif Display', Georgia, serif; font-size: 1.2rem; font-weight: 400;
-      letter-spacing: -0.02em; color: var(--cream);
-    }
-    .header-date {
-      font-size: 0.68rem; font-weight: 300; color: var(--amber-light);
-      letter-spacing: 0.04em; text-transform: uppercase;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    header {
+      background: var(--ink);
+      color: var(--cream);
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
     }
 
-    /* ── TABS ── */
-    .tabs {
-      background: var(--warm-white); border-bottom: 1px solid var(--border);
-      display: flex; align-items: stretch; padding: 0 8px;
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
     }
-    .tab {
-      flex: 1; padding: 11px 8px; background: none; border: none;
-      border-bottom: 2px solid transparent; color: var(--ink-muted);
-      font-family: inherit; font-size: 0.82rem; font-weight: 500;
-      cursor: pointer; transition: color 0.15s, border-color 0.15s; white-space: nowrap;
+
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: var(--cream);
+      white-space: nowrap;
     }
-    .tab.active { color: var(--ink); border-bottom-color: var(--amber); }
-    .tab:hover:not(.active) { color: var(--ink-light); }
-    .tab-export {
-      padding: 8px 12px; background: none; border: none; color: var(--ink-muted);
-      cursor: pointer; font-size: 1rem; border-radius: 8px;
-      transition: background 0.15s, color 0.15s;
+
+    .header-date {
+      font-size: 0.68rem;
+      font-weight: 300;
+      color: var(--amber-light);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .tab-export:hover { background: var(--amber-pale); color: var(--amber); }
+
+    .btn-hist {
+      background: none;
+      border: 1.5px solid rgba(245,192,100,0.4);
+      color: var(--amber-light);
+      padding: 7px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-hist:hover, .btn-hist.active {
+      background: var(--amber-light);
+      color: var(--ink);
+      border-color: var(--amber-light);
+    }
 
     /* ── MAIN ── */
-    main { max-width: 720px; margin: 0 auto; padding: 18px 12px 70px; }
-    .view { display: none; } .view.visible { display: block; }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 12px 70px;
+    }
 
+    /* ── SECTIONS ── */
     .section {
-      background: var(--warm-white); border: 1px solid var(--border);
-      border-radius: 14px; margin-bottom: 16px; overflow: hidden;
-      box-shadow: 0 2px 8px var(--shadow); animation: fadeUp 0.3s ease both;
+      background: var(--warm-white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px var(--shadow);
+      animation: fadeUp 0.3s ease both;
     }
-    @keyframes fadeUp { from {opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
     .section-header {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px 10px; border-bottom: 1px solid var(--border); gap: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
     }
+
     .section-title {
-      font-family: 'DM Serif Display', Georgia, serif; font-size: 1rem; font-weight: 400;
-      color: var(--ink); display: flex; align-items: center; gap: 7px;
+      font-family: 'DM Serif Display', serif;
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
+
     .badge {
-      background: var(--amber-pale); color: var(--amber); font-size: 0.7rem; font-weight: 600;
-      padding: 2px 8px; border-radius: 10px; min-width: 22px; text-align: center; flex-shrink: 0;
+      background: var(--amber-pale);
+      color: var(--amber);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+      min-width: 22px;
+      text-align: center;
+      font-family: 'DM Sans', sans-serif;
+      flex-shrink: 0;
     }
     .badge.green { background: var(--sage-pale); color: var(--sage); }
-    .badge.slate { background: var(--slate-pale); color: var(--slate); }
+
+    /* ── PLAN SELECTOR ── */
+    .plan-selector {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px 8px;
+      flex-wrap: wrap;
+    }
+
+    .plan-nav-btn {
+      flex: 1;
+      min-width: 80px;
+      padding: 10px 14px;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .plan-nav-btn:hover {
+      background: var(--amber-pale);
+      border-color: var(--amber);
+    }
+    .plan-nav-btn.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #fff;
+    }
+
+    .plan-date-input {
+      flex: 1;
+      min-width: 140px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: var(--cream);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .plan-date-input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
+    }
+
+    /* ── WEEKLY BAR ── */
+    .weekly-bar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      padding: 8px 12px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .week-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 2px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      border: 1.5px solid transparent;
+      min-width: 0;
+    }
+    .week-day:hover { background: var(--cream); }
+    .week-day.today { border-color: var(--amber-light); }
+    .week-day.active {
+      background: var(--amber-pale);
+      border-color: var(--amber);
+    }
+
+    .wd-name {
+      font-size: 0.62rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+    }
+    .week-day.today .wd-name { color: var(--amber); }
+
+    .wd-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.05rem;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .wd-count {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--sage);
+      background: var(--sage-pale);
+      padding: 1px 6px;
+      border-radius: 8px;
+      min-width: 20px;
+      text-align: center;
+    }
+    .wd-count.empty { background: none; color: var(--ink-muted); }
+    .wd-count.zero  { background: var(--cream); color: var(--ink-muted); }
+    .week-day.active .wd-count {
+      background: var(--amber-light);
+      color: var(--ink);
+    }
+
+    /* ── ADD PLAN BUTTON ── */
+    .add-plan-area { padding: 0 14px 14px; }
+
+    .btn-add-plan {
+      width: 100%;
+      padding: 10px 14px;
+      background: none;
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      color: var(--ink-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .btn-add-plan:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-pale);
+    }
 
     /* ── ADD TASK ── */
-    .add-area { padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
-    .task-input {
-      width: 100%; padding: 11px 14px; border: 1.5px solid var(--border);
-      border-radius: 10px; font-family: inherit; font-size: 1rem; color: var(--ink);
-      background: var(--cream); outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+    .add-task-area { padding: 14px 12px 10px; }
+
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .task-input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,130,10,0.1); }
+
+    .input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 480px) {
+      .input-row { flex-direction: row; }
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      color: var(--ink);
+      background: var(--cream);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    .task-input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
+    }
     .task-input::placeholder { color: var(--ink-muted); }
 
-    .chips-row { display: flex; flex-wrap: wrap; gap: 5px; }
-    .chip {
-      padding: 4px 10px; border: 1.5px solid var(--border); background: var(--warm-white);
-      color: var(--ink-muted); border-radius: 16px; font-size: 0.72rem; font-weight: 500;
-      cursor: pointer; transition: all 0.15s; font-family: inherit;
-    }
-    .chip:hover:not(.active) { border-color: var(--chip-color, var(--border)); color: var(--chip-color, var(--ink-light)); }
-    .chip.active { background: var(--chip-color, var(--amber)); color: #fff; border-color: var(--chip-color, var(--amber)); }
-    .chip[data-cat="trabajo"]  { --chip-color: var(--cat-trabajo); }
-    .chip[data-cat="estudio"]  { --chip-color: var(--cat-estudio); }
-    .chip[data-cat="salud"]    { --chip-color: var(--cat-salud); }
-    .chip[data-cat="ocio"]     { --chip-color: var(--cat-ocio); }
-    .chip[data-cat="personal"] { --chip-color: var(--cat-personal); }
-    .chip[data-cat="otro"]     { --chip-color: var(--cat-otro); }
+    .desc-input { font-size: 0.9rem; padding: 9px 14px; }
 
-    .add-row { display: flex; gap: 8px; align-items: stretch; }
-    .day-select {
-      padding: 10px 28px 10px 12px; border: 1.5px solid var(--border); border-radius: 10px;
-      background: var(--cream); font-family: inherit; font-size: 0.9rem; color: var(--ink);
-      outline: none; cursor: pointer; appearance: none; -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239A9490'/%3E%3C/svg%3E");
-      background-repeat: no-repeat; background-position: right 10px center;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .day-select:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,130,10,0.1); }
     .btn-add {
-      flex: 1; padding: 10px 20px; background: var(--amber); color: #fff;
-      border: none; border-radius: 10px; cursor: pointer; font-family: inherit;
-      font-size: 0.95rem; font-weight: 600; transition: background 0.2s, transform 0.1s;
+      padding: 11px 20px;
+      background: var(--amber);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      width: 100%;
     }
-    .btn-add:hover { background: #B86E00; }
-    .btn-add:active { transform: scale(0.98); }
-
-    /* ── ACTIVE TASK ── */
-    .task-active {
-      background: linear-gradient(90deg, rgba(63,108,143,0.10), rgba(63,108,143,0.04));
-      border-left: 4px solid var(--slate); padding: 12px 16px; margin: 8px 12px 4px;
-      border-radius: 8px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .task-active-label {
-      font-size: 0.68rem; font-weight: 700; color: var(--slate);
-      text-transform: uppercase; letter-spacing: 0.06em;
-      display: flex; align-items: center; gap: 6px;
-    }
-    .live-dot {
-      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-      background: var(--slate); animation: pulse 1.4s ease-in-out infinite;
-    }
-    @keyframes pulse { 0%,100% {opacity:1; transform:scale(1);} 50% {opacity:0.3; transform:scale(0.75);} }
-    .task-active-text { font-size: 1rem; color: var(--ink); line-height: 1.4; word-break: break-word; }
-    .task-active-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    @media (min-width: 480px) { .btn-add { width: auto; } }
+    .btn-add:hover  { background: #B86E00; }
+    .btn-add:active { transform: scale(0.97); }
 
     /* ── TASK LIST ── */
-    .task-list { padding: 4px 8px; list-style: none; }
+    .task-list { padding: 0 8px 8px; list-style: none; }
+
     .task-item {
-      display: flex; align-items: flex-start; gap: 6px; padding: 10px 6px;
-      border-bottom: 1px solid var(--border); border-radius: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 11px 4px;
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px;
       transition: background 0.15s;
-      -webkit-user-select: none; user-select: none;
     }
     .task-item:last-child { border-bottom: none; }
     .task-item:hover { background: var(--cream); }
+
+    /* Drag & Drop */
     .task-item.dragging {
-      opacity: 0.5; background: var(--amber-pale);
-      box-shadow: 0 4px 12px rgba(212,130,10,0.2);
+      opacity: 0.4;
+      background: var(--amber-pale);
     }
     .task-item.drag-over {
-      border-top: 2px solid var(--amber); background: var(--amber-pale);
+      border-top: 2px solid var(--amber);
+      background: var(--amber-pale);
     }
-    .task-item.editing { background: var(--amber-pale); }
-    .task-item.archived { padding: 10px 16px; }
 
-    .order-controls {
-      display: flex; flex-direction: column; align-items: center; gap: 1px;
-      flex-shrink: 0; padding-top: 2px;
-    }
     .drag-handle {
-      cursor: grab; color: var(--ink-muted); font-size: 1rem;
-      padding: 2px; line-height: 1; user-select: none;
-      touch-action: none; -webkit-touch-callout: none;
+      cursor: grab;
+      color: var(--ink-muted);
+      font-size: 1rem;
+      flex-shrink: 0;
+      padding: 2px 2px 0;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      min-height: 32px;
+      touch-action: none;
     }
-    .drag-handle:active { cursor: grabbing; color: var(--amber); }
-    .btn-order {
-      background: none; border: none; color: var(--ink-muted);
-      cursor: pointer; font-size: 0.65rem; padding: 2px 6px;
-      border-radius: 4px; line-height: 1; min-height: 18px;
-      transition: background 0.15s, color 0.15s;
+    .drag-handle:active { cursor: grabbing; }
+
+    /* custom checkbox */
+    .task-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: border-color 0.2s, background 0.2s;
+      margin-top: 1px;
     }
-    .btn-order:hover { background: var(--amber-pale); color: var(--amber); }
-    .btn-order:disabled { opacity: 0.25; cursor: default; }
-
-    .task-body { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .task-label { font-size: 0.93rem; color: var(--ink-light); line-height: 1.45; word-break: break-word; }
-    .task-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-
-    .cat-pill {
-      display: inline-block; font-size: 0.6rem; font-weight: 700;
-      padding: 1px 6px; border-radius: 7px; margin-right: 6px;
-      text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px;
+    .task-check:checked { background: var(--sage); border-color: var(--sage); }
+    .task-check:checked::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 6px;
+      width: 5px; height: 9px;
+      border: 2px solid #fff;
+      border-top: none; border-left: none;
+      transform: rotate(45deg);
     }
-    .cat-pill.cat-trabajo  { background: var(--slate-pale); color: var(--cat-trabajo); }
-    .cat-pill.cat-estudio  { background: var(--amber-pale); color: var(--cat-estudio); }
-    .cat-pill.cat-salud    { background: var(--sage-pale);  color: var(--cat-salud); }
-    .cat-pill.cat-ocio     { background: var(--rose-pale);  color: var(--cat-ocio); }
-    .cat-pill.cat-personal { background: #F0E5F5;          color: var(--cat-personal); }
-    .cat-pill.cat-otro     { background: #F0EDE8;          color: var(--cat-otro); }
+    .task-check:hover:not(:checked) { border-color: var(--sage); }
 
-    .btn-start {
-      background: var(--slate-pale); color: var(--slate);
-      border: 1px solid rgba(63,108,143,0.25); border-radius: 7px;
-      padding: 5px 12px; font-size: 0.75rem; font-family: inherit; font-weight: 600;
-      cursor: pointer; transition: background 0.15s, color 0.15s; min-height: 30px;
+    .hist-check-icon {
+      color: var(--sage);
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      min-width: 22px;
+      text-align: center;
+      padding-top: 2px;
+    }
+
+    .task-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .task-label {
+      font-size: 0.92rem;
+      color: var(--ink-light);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .task-desc {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    /* Fila de acciones */
+    .task-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .btn-icon {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--ink-muted);
+      font-size: 0.65rem;
+      cursor: pointer;
+      min-height: 28px;
+      min-width: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s, border-color 0.15s;
+      padding: 0 6px;
+      flex-shrink: 0;
+    }
+    .btn-icon:hover {
+      color: var(--amber);
+      background: var(--amber-pale);
+      border-color: var(--amber-light);
+    }
+
+    .btn-send {
+      background: var(--amber-pale);
+      color: var(--amber);
+      border: 1px solid rgba(212,130,10,0.2);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
       white-space: nowrap;
-    }
-    .btn-start:hover { background: var(--slate); color: #fff; }
-
-    .btn-stop {
-      background: var(--slate); color: #fff;
-      border: 1px solid var(--slate); border-radius: 7px;
-      padding: 5px 12px; font-size: 0.75rem; font-family: inherit; font-weight: 600;
-      cursor: pointer; transition: background 0.15s; min-height: 30px; white-space: nowrap;
-    }
-    .btn-stop:hover { background: #2F546E; }
-
-    .btn-move-hoy {
-      background: var(--amber-pale); color: var(--amber);
-      border: 1px solid rgba(212,130,10,0.2); border-radius: 7px;
-      padding: 5px 10px; font-size: 0.73rem; font-family: inherit; font-weight: 500;
-      cursor: pointer; white-space: nowrap; min-height: 30px;
       transition: background 0.15s;
+      min-height: 30px;
     }
-    .btn-move-hoy:hover { background: var(--amber-light); color: var(--ink); }
+    .btn-send:hover { background: var(--amber-light); color: var(--ink); }
 
-    .btn-undo {
-      background: var(--sage-pale); color: var(--sage);
-      border: 1px solid rgba(90,122,92,0.2); border-radius: 7px;
-      padding: 5px 10px; font-size: 0.73rem; font-family: inherit; font-weight: 500;
-      cursor: pointer; white-space: nowrap; min-height: 30px;
-      transition: background 0.15s;
-    }
-    .btn-undo:hover { background: var(--sage); color: #fff; }
-
-    .btn-edit, .btn-delete {
-      background: none; border: none; cursor: pointer;
-      color: var(--ink-muted); font-size: 0.85rem; border-radius: 5px;
-      transition: color 0.15s, background 0.15s; flex-shrink: 0;
-      min-height: 30px; min-width: 30px;
-      display: flex; align-items: center; justify-content: center;
+    .btn-edit {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-muted);
+      font-size: 0.85rem;
+      border-radius: 5px;
+      transition: color 0.15s, background 0.15s;
+      flex-shrink: 0;
+      min-height: 32px;
+      min-width: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .btn-edit:hover { color: var(--amber); background: var(--amber-pale); }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+      border-radius: 5px;
+      transition: color 0.15s, background 0.15s;
+      flex-shrink: 0;
+      min-height: 32px;
+      min-width: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     .btn-delete:hover { color: var(--rose); background: var(--rose-pale); }
 
-    /* Completed item */
-    .completed-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 16px; border-bottom: 1px solid var(--border);
-      font-size: 0.88rem; transition: background 0.15s;
+    /* ── INLINE EDIT ── */
+    .edit-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      margin-bottom: 4px;
     }
-    .completed-item:last-child { border-bottom: none; }
-    .completed-item:hover { background: var(--cream); }
-    .completed-dot {
-      width: 8px; height: 8px; min-width: 8px; border-radius: 50%;
-      background: var(--sage); flex-shrink: 0;
-    }
-    .completed-body { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    .completed-text { color: var(--ink-light); word-break: break-word; line-height: 1.4; }
-    .completed-meta {
-      font-size: 0.72rem; color: var(--ink-muted);
-      font-variant-numeric: tabular-nums; display: flex; gap: 8px; flex-wrap: wrap;
-    }
-    .completed-meta .dur { color: var(--sage); font-weight: 600; }
-
-    /* Edit form */
-    .edit-form { display: flex; flex-direction: column; gap: 8px; width: 100%; }
     .edit-input {
-      width: 100%; padding: 7px 10px; border: 1.5px solid var(--amber);
-      border-radius: 9px; font-family: inherit; font-size: 0.9rem; color: var(--ink);
-      background: var(--cream); outline: none; box-shadow: 0 0 0 3px rgba(212,130,10,0.08);
+      width: 100%;
+      padding: 7px 10px;
+      border: 1.5px solid var(--amber);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      color: var(--ink);
+      background: var(--cream);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
     }
-    .edit-select {
-      width: 100%; padding: 7px 26px 7px 10px; border: 1.5px solid var(--border);
-      border-radius: 9px; font-family: inherit; font-size: 0.85rem; color: var(--ink);
-      background: var(--cream); outline: none; cursor: pointer;
-      appearance: none; -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239A9490'/%3E%3C/svg%3E");
-      background-repeat: no-repeat; background-position: right 8px center;
+    .edit-btns {
+      display: flex;
+      gap: 6px;
     }
-    .edit-select:focus, .edit-input:focus { border-color: var(--amber); }
-    .edit-btns { display: flex; gap: 6px; }
     .btn-save {
-      padding: 6px 14px; background: var(--sage); color: #fff; border: none;
-      border-radius: 8px; font-family: inherit; font-size: 0.78rem; font-weight: 600;
-      cursor: pointer; transition: background 0.15s;
+      padding: 6px 14px;
+      background: var(--sage);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
     }
     .btn-save:hover { background: #4a6a4c; }
     .btn-cancel-edit {
-      padding: 6px 12px; background: none; border: 1px solid var(--border);
-      border-radius: 8px; font-family: inherit; font-size: 0.78rem;
-      color: var(--ink-muted); cursor: pointer; transition: background 0.15s;
+      padding: 6px 12px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: background 0.15s;
     }
     .btn-cancel-edit:hover { background: var(--cream); }
 
-    /* End day */
-    .end-day-area { padding: 0 12px 14px; }
-    .btn-end-day {
-      width: 100%; padding: 11px 10px; background: none;
-      border: 1.5px dashed var(--border); border-radius: 10px;
-      color: var(--ink-muted); font-family: inherit; font-size: 0.82rem;
-      cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s;
-      line-height: 1.45;
-    }
-    .btn-end-day:hover { border-color: var(--rose); color: var(--rose); background: var(--rose-pale); }
-
-    .day-summary {
-      padding: 10px 16px; border-top: 1px solid var(--border); background: var(--cream);
-      font-size: 0.78rem; color: var(--ink-muted); display: flex; gap: 6px;
-      align-items: center; flex-wrap: wrap;
-    }
-    .day-summary strong { color: var(--ink-light); font-weight: 600; }
-
+    /* ── EMPTY STATE ── */
     .empty-state {
-      text-align: center; padding: 22px 16px; color: var(--ink-muted);
-      font-size: 0.85rem; font-style: italic; line-height: 1.7;
+      text-align: center;
+      padding: 22px 16px;
+      color: var(--ink-muted);
+      font-size: 0.85rem;
+      font-style: italic;
     }
 
-    /* Semana */
-    .week-nav { display: flex; align-items: center; gap: 6px; padding: 12px 8px; border-bottom: 1px solid var(--border); }
-    .week-btn {
-      background: none; border: 1px solid var(--border); color: var(--ink-light);
-      width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
-      font-size: 1.1rem; font-family: inherit; display: flex; align-items: center;
-      justify-content: center; transition: background 0.15s; flex-shrink: 0;
+    /* ── VISTAS ── */
+    #view-historial { display: none; }
+    #view-historial.visible { display: block; }
+    #view-principal { display: block; }
+    #view-principal.hidden { display: none; }
+
+    .btn-clear-hist {
+      background: none;
+      color: var(--rose);
+      border: 1px solid rgba(192,88,74,0.3);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+      min-height: 30px;
     }
-    .week-btn:hover { background: var(--cream); }
-    .week-range { flex: 1; text-align: center; font-family: 'DM Serif Display', Georgia, serif; font-size: 0.95rem; color: var(--ink); }
-    .btn-current-week {
-      display: block; width: calc(100% - 24px); margin: 0 12px 10px; padding: 8px;
-      background: var(--amber-pale); border: 1px solid rgba(212,130,10,0.2);
-      color: var(--amber); border-radius: 8px; cursor: pointer;
-      font-family: inherit; font-size: 0.8rem; font-weight: 500; transition: background 0.15s;
+    .btn-clear-hist:hover { background: var(--rose); color: #fff; }
+    .btn-clear-hist:disabled { opacity: 0.4; cursor: default; background: none; color: var(--rose); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(28,26,23,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
     }
-    .btn-current-week:hover { background: var(--amber-light); color: var(--ink); }
-
-    .week-stats { display: grid; grid-template-columns: repeat(2, 1fr); }
-    .stat { padding: 14px 8px; text-align: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .stat:nth-child(2n) { border-right: none; }
-    .stat:nth-child(n+3) { border-bottom: none; }
-    .stat-value { font-family: 'DM Serif Display', Georgia, serif; font-size: 1.15rem; color: var(--ink); line-height: 1.2; }
-    .stat-label { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-top: 4px; font-weight: 500; }
-    @media (min-width: 480px) {
-      .week-stats { grid-template-columns: repeat(4, 1fr); }
-      .stat { border-bottom: none; border-right: 1px solid var(--border); }
-      .stat:nth-child(2n) { border-right: 1px solid var(--border); }
-      .stat:last-child { border-right: none; }
+    .modal-overlay.visible { display: flex; }
+    .modal {
+      background: var(--warm-white);
+      border-radius: 14px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+      overflow: hidden;
+      animation: fadeUp 0.2s ease;
     }
-
-    .bar-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 16px 12px 12px; }
-    .bar-day { display: flex; flex-direction: column; gap: 4px; height: 170px; }
-    .bar-value { height: 14px; font-size: 0.6rem; text-align: center; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bar-col { flex: 1; background: var(--cream); border-radius: 4px; display: flex; align-items: flex-end; overflow: hidden; min-height: 20px; }
-    .bar-fill { width: 100%; background: linear-gradient(to top, var(--amber), var(--amber-light)); border-radius: 4px 4px 0 0; transition: height 0.4s ease; }
-    .bar-day.today .bar-fill { background: linear-gradient(to top, var(--slate), #6E9DBF); }
-    .bar-label { height: 14px; font-size: 0.7rem; text-align: center; color: var(--ink-muted); font-weight: 600; }
-    .bar-day.today .bar-label { color: var(--ink); }
-
-    .cat-breakdown { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
-    .cat-row { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
-    .cat-name { width: 74px; color: var(--ink-light); font-weight: 500; flex-shrink: 0; }
-    .cat-bar { flex: 1; height: 8px; background: var(--cream); border-radius: 4px; overflow: hidden; }
-    .cat-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
-    .cat-time { color: var(--ink-muted); font-variant-numeric: tabular-nums; width: 76px; text-align: right; font-size: 0.75rem; flex-shrink: 0; }
-
-    /* Historial */
-    .search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    .search-wrap input {
-      width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
-      border-radius: 9px; background: var(--cream); font-family: inherit;
-      font-size: 0.88rem; color: var(--ink); outline: none;
+    .modal-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.05rem;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .modal-body {
+      padding: 16px 18px;
+    }
+    .modal-actions {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .modal-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--ink);
+      background: var(--cream);
+      outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .search-wrap input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,130,10,0.1); }
-    .day-group { border-bottom: 1px solid var(--border); }
-    .day-group:last-child { border-bottom: none; }
-    .day-head {
-      padding: 11px 16px; background: var(--cream); border-bottom: 1px solid var(--border);
-      display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    .modal-select:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
     }
-    .day-title { font-family: 'DM Serif Display', Georgia, serif; font-size: 0.95rem; color: var(--ink); }
-    .day-meta { font-size: 0.72rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+    .quick-dates {
+      display: flex;
+      gap: 8px;
+    }
+    .quick-date-btn {
+      flex: 1;
+      padding: 10px 14px;
+      background: var(--amber-pale);
+      color: var(--amber);
+      border: 1.5px solid rgba(212,130,10,0.2);
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .quick-date-btn:hover {
+      background: var(--amber-light);
+      color: var(--ink);
+    }
 
-    /* Toast */
+    /* ── TOAST ── */
     #toast {
-      position: fixed; bottom: 20px; left: 50%;
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
       transform: translateX(-50%) translateY(80px);
-      background: var(--ink); color: var(--cream); padding: 10px 20px;
-      border-radius: 30px; font-size: 0.85rem; font-family: inherit;
-      z-index: 999; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
-      opacity: 0; pointer-events: none; max-width: 90vw; text-align: center;
+      background: var(--ink);
+      color: var(--cream);
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      font-family: 'DM Sans', sans-serif;
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 90vw;
+      text-align: center;
     }
-    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
 
-<!-- Sync bar -->
-<div id="sync-bar">
-  <button id="btn-import-old" style="display:none" onclick="importarDatosAntiguos()">📥 Importar datos antiguos</button>
-  <span id="sync-user-text" style="display:none"></span>
-  <button id="btn-signout" style="display:none" onclick="fbSignOut()">Cerrar sesión</button>
-  <button id="btn-sync" class="btn-sync" onclick="handleSync()">
-    <span id="sync-icon">☁</span> <span id="sync-label">Sincronizar</span>
+<!-- Barra de sincronización -->
+<div id="sync-bar" style="background: #1C1A17; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 5px 20px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+  <span id="sync-user-text" style="display:none; font-size: 10px; color: rgba(255,255,255,.35); font-family: 'DM Sans', sans-serif;"></span>
+  <button id="btn-signout" style="display:none; background:none; border:none; color:rgba(255,255,255,.25); cursor:pointer; font-size:10px; text-transform:uppercase;" onclick="fbSignOut()">Cerrar sesión</button>
+  <button id="btn-sync" class="btn-hist" onclick="handleSync()">
+    <span id="sync-icon">☁</span> <span id="sync-label">Sincronizar tareas</span>
   </button>
 </div>
 
-<div class="sticky-top">
-  <header>
-    <div class="header-left">
-      <h1>📋 Plan y Diario</h1>
-      <span class="header-date" id="header-date"></span>
-    </div>
-  </header>
-
-  <nav class="tabs">
-    <button class="tab active" data-view="hoy">☀️ Hoy</button>
-    <button class="tab" data-view="semana">📊 Semana</button>
-    <button class="tab" data-view="hist">📂 Historial</button>
-    <button class="tab-export" id="btn-export" title="Exportar a Excel">⬇</button>
-  </nav>
-</div>
+<header>
+  <div class="header-left">
+    <h1>📋 Planes Diarios</h1>
+    <span class="header-date" id="header-date"></span>
+  </div>
+  <button class="btn-hist" id="btn-toggle-hist" onclick="toggleHistorial()">📂 Historial</button>
+</header>
 
 <main>
 
-  <!-- ══ VISTA HOY ══ -->
-  <div id="view-hoy" class="view visible">
+  <!-- ══ VISTA PRINCIPAL ══ -->
+  <div id="view-principal">
 
-    <!-- Plan de hoy -->
+    <!-- Selector de plan + visión semanal + añadir plan -->
     <div class="section">
       <div class="section-header">
-        <span class="section-title">☀️ Plan de hoy</span>
-        <span class="badge slate" id="badge-plan">0</span>
+        <span class="section-title">📆 Seleccionar plan</span>
       </div>
+      <div class="plan-selector">
+        <button class="plan-nav-btn" id="btn-plan-hoy" onclick="seleccionarFecha('hoy')">Hoy</button>
+        <button class="plan-nav-btn" id="btn-plan-manana" onclick="seleccionarFecha('manana')">Mañana</button>
+        <input type="date" class="plan-date-input" id="plan-fecha-picker"
+               onchange="seleccionarFecha('picker', this.value)"/>
+      </div>
+      <div class="weekly-bar" id="weekly-bar"></div>
+      <div class="add-plan-area">
+        <button class="btn-add-plan" onclick="abrirModalAnadirPlan()">➕ Añadir plan diario</button>
+      </div>
+    </div>
 
-      <div id="plan-active" style="display:none"></div>
-
-      <ul class="task-list" id="list-plan"></ul>
-
-      <div class="add-area">
-        <input type="text" class="task-input" id="inp-nueva-tarea"
-          placeholder="Escribe una tarea y pulsa Añadir…"
-          onkeydown="if(event.key==='Enter') agregarTarea()"/>
-        <div class="chips-row" id="chips-add">
-          <button type="button" class="chip" data-cat="trabajo">Trabajo</button>
-          <button type="button" class="chip" data-cat="estudio">Estudio</button>
-          <button type="button" class="chip" data-cat="salud">Salud</button>
-          <button type="button" class="chip" data-cat="ocio">Ocio</button>
-          <button type="button" class="chip active" data-cat="personal">Personal</button>
-          <button type="button" class="chip" data-cat="otro">Otro</button>
+    <!-- Plan diario activo -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title" id="active-plan-title">☀️ Plan de hoy</span>
+        <span class="badge green" id="active-plan-badge">0</span>
+      </div>
+      <div class="add-task-area">
+        <div class="add-form">
+          <div class="input-row">
+            <input type="text" class="task-input" id="nueva-tarea-titulo"
+              placeholder="Título de la tarea…"
+              onkeydown="if(event.key==='Enter') agregarTareaActiva()"/>
+            <button class="btn-add" onclick="agregarTareaActiva()">Añadir</button>
+          </div>
+          <input type="text" class="task-input desc-input" id="nueva-tarea-desc"
+            placeholder="Descripción (opcional)…"
+            onkeydown="if(event.key==='Enter') agregarTareaActiva()"/>
         </div>
-        <div class="add-row">
-          <select class="day-select" id="sel-dia" title="¿Para qué día?">
-            <option value="hoy">📅 Hoy</option>
-            <option value="manana">🌅 Mañana</option>
-          </select>
-          <button class="btn-add" onclick="agregarTarea()">Añadir</button>
+      </div>
+      <ul class="task-list" id="list-plan-activo"></ul>
+    </div>
+
+    <!-- Tareas por hacer -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">📥 Tareas por hacer</span>
+        <span class="badge" id="badge-por-hacer">0</span>
+      </div>
+      <div class="add-task-area">
+        <div class="add-form">
+          <div class="input-row">
+            <input type="text" class="task-input" id="nueva-por-hacer-titulo"
+              placeholder="Título de la tarea…"
+              onkeydown="if(event.key==='Enter') agregarPorHacer()"/>
+            <button class="btn-add" onclick="agregarPorHacer()">Añadir</button>
+          </div>
+          <input type="text" class="task-input desc-input" id="nueva-por-hacer-desc"
+            placeholder="Descripción (opcional)…"
+            onkeydown="if(event.key==='Enter') agregarPorHacer()"/>
         </div>
       </div>
-
-      <div class="end-day-area">
-        <button class="btn-end-day" onclick="cerrarDiaManual()">
-          🌙 Cerrar el día — pendientes pasan a «anteriores»
-        </button>
-      </div>
+      <ul class="task-list" id="list-por-hacer"></ul>
     </div>
 
-    <!-- Completadas hoy -->
-    <div class="section" id="sec-completadas" style="display:none">
-      <div class="section-header">
-        <span class="section-title">✅ Completadas hoy</span>
-        <span class="badge green" id="badge-completadas">0</span>
-      </div>
-      <div id="list-completadas"></div>
-      <div class="day-summary" id="summary-completadas" style="display:none"></div>
-    </div>
-
-    <!-- Pendientes anteriores -->
-    <div class="section" id="sec-pendientes" style="display:none">
-      <div class="section-header">
-        <span class="section-title">⏳ Pendientes anteriores</span>
-        <span class="badge" id="badge-pendientes">0</span>
-      </div>
-      <div id="list-pendientes"></div>
-    </div>
-
-  </div>
-
-  <!-- ══ VISTA SEMANA ══ -->
-  <div id="view-semana" class="view">
-    <div class="section">
-      <div class="week-nav">
-        <button class="week-btn" id="btn-week-prev">‹</button>
-        <div class="week-range" id="week-range"></div>
-        <button class="week-btn" id="btn-week-next">›</button>
-      </div>
-      <button class="btn-current-week" id="btn-current-week" style="display:none">Volver a esta semana</button>
-      <div class="week-stats" id="week-stats"></div>
-    </div>
-
-    <div class="section">
-      <div class="section-header">
-        <span class="section-title">📊 Actividad por día</span>
-      </div>
-      <div class="bar-chart" id="bar-chart"></div>
-    </div>
-
-    <div class="section" id="sec-semana-pend" style="display:none">
-      <div class="section-header">
-        <span class="section-title">📌 Pendientes de la semana</span>
-        <span class="badge" id="badge-semana-pend">0</span>
-      </div>
-      <div id="list-semana-pend"></div>
-    </div>
-
-    <div class="section" id="sec-cats">
-      <div class="section-header">
-        <span class="section-title">🏷 Por categoría</span>
-      </div>
-      <div class="cat-breakdown" id="cat-breakdown"></div>
-    </div>
-  </div>
+  </div><!-- /view-principal -->
 
   <!-- ══ VISTA HISTORIAL ══ -->
-  <div id="view-hist" class="view">
+  <div id="view-historial">
     <div class="section">
       <div class="section-header">
-        <span class="section-title">📂 Historial de tareas completadas</span>
-        <span class="badge green" id="badge-hist">0</span>
-      </div>
-      <div class="search-wrap">
-        <input type="search" id="inp-buscar" placeholder="Buscar en el historial…">
+        <span class="section-title">✅ Historial de tareas completadas</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge green" id="badge-hist">0</span>
+          <button class="btn-clear-hist" id="btn-clear-hist" onclick="borrarHistorial()">🗑 Borrar todo</button>
+        </div>
       </div>
       <div id="hist-content"></div>
     </div>
@@ -574,1139 +820,596 @@
 
 </main>
 
+<!-- Modal -->
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel-edit" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn-save" id="modal-confirm" onclick="confirmarModal()">Aceptar</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
-/* ═══════════════════════════════════════════════════
-   FIREBASE
-═══════════════════════════════════════════════════ */
-var firebaseConfig = {
-  apiKey: "AIzaSyCxWOvUeB7P1u8URxYL_cMhj5fuXP7qfCs",
-  authDomain: "castroverde-apps.firebaseapp.com",
-  projectId: "castroverde-apps",
-  storageBucket: "castroverde-apps.firebasestorage.app",
-  messagingSenderId: "371026533141",
-  appId: "1:371026533141:web:315767f60cbf8d6f47671c"
-};
-firebase.initializeApp(firebaseConfig);
-var fbAuth = firebase.auth();
-var fbDb = firebase.firestore();
-var fbProvider = new firebase.auth.GoogleAuthProvider();
-var fbUser = null;
+  // ══════════════════════════════════════════
+  //  FIREBASE
+  // ══════════════════════════════════════════
+  var firebaseConfig = {
+    apiKey: "AIzaSyCxWOvUeB7P1u8URxYL_cMhj5fuXP7qfCs",
+    authDomain: "castroverde-apps.firebaseapp.com",
+    projectId: "castroverde-apps",
+    storageBucket: "castroverde-apps.firebasestorage.app",
+    messagingSenderId: "371026533141",
+    appId: "1:371026533141:web:315767f60cbf8d6f47671c"
+  };
 
-/* ═══════════════════════════════════════════════════
-   CONSTANTES
-═══════════════════════════════════════════════════ */
-var KEY = 'planDiario_v1';
-var CATS = ['trabajo', 'estudio', 'salud', 'ocio', 'personal', 'otro'];
-var CATS_LABEL = {
-  trabajo:'Trabajo', estudio:'Estudio', salud:'Salud',
-  ocio:'Ocio', personal:'Personal', otro:'Otro'
-};
-var CATS_COLOR = {
-  trabajo:'#3F6C8F', estudio:'#D4820A', salud:'#5A7A5C',
-  ocio:'#C0584A', personal:'#8B6B9E', otro:'#9A9490'
-};
+  firebase.initializeApp(firebaseConfig);
+  var fbAuth = firebase.auth();
+  var fbDb = firebase.firestore();
+  var fbProvider = new firebase.auth.GoogleAuthProvider();
+  var fbUser = null;
 
-/* ═══════════════════════════════════════════════════
-   ESTADO LOCAL
-═══════════════════════════════════════════════════ */
-var categoriaActual = 'personal';
-var editandoId = null;
-var semanaOffset = 0;
+  // ══════════════════════════════════════════
+  //  CLAVES DE ALMACENAMIENTO
+  // ══════════════════════════════════════════
+  const KEY_PLANES    = 'planesDiarios';
+  const KEY_POR_HACER = 'tareasPorHacer';
+  const KEY_HIST      = 'historialPlanes';
+  const KEY_ULT_SUBIDA = 'gestorPlanesUltimaSubida';
 
-/* ═══════════════════════════════════════════════════
-   HELPERS DE FECHA / HORA
-═══════════════════════════════════════════════════ */
-function pad(n) { return String(n).padStart(2, '0'); }
-function isoDe(d) { return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
-function hoy() { return isoDe(new Date()); }
-function manana() { var d = new Date(); d.setDate(d.getDate()+1); return isoDe(d); }
-function ahoraHHMM() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-function aMinutos(hhmm) {
-  var p = String(hhmm || '').split(':');
-  var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
-  if (isNaN(h) || isNaN(m)) return NaN;
-  return h * 60 + m;
-}
-function minutosEntre(ini, fin) {
-  var a = aMinutos(ini), b = aMinutos(fin);
-  if (isNaN(a) || isNaN(b)) return 0;
-  var d = b - a;
-  if (d < 0) d += 1440;
-  return d;
-}
-function formatDuracion(min) {
-  if (!min || min < 0) return '—';
-  if (min < 60) return min + ' min';
-  var h = Math.floor(min / 60), m = min % 60;
-  return m ? h + 'h ' + m + 'min' : h + 'h';
-}
-function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-function formatFechaLeg(iso) {
-  if (!iso) return '';
-  var p = iso.split('-');
-  var meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  return parseInt(p[2], 10) + ' ' + meses[parseInt(p[1],10)-1] + ' ' + p[0];
-}
-function formatFechaLarga(iso) {
-  var p = iso.split('-').map(Number);
-  var f = new Date(p[0], p[1]-1, p[2]);
-  var ayer = new Date(); ayer.setDate(ayer.getDate()-1);
-  if (iso === hoy()) return 'Hoy';
-  if (iso === isoDe(ayer)) return 'Ayer';
-  var opts = { weekday:'long', day:'numeric', month:'long' };
-  if (p[0] !== new Date().getFullYear()) opts.year = 'numeric';
-  return cap(f.toLocaleDateString('es-ES', opts));
-}
-function lunesDe(fecha) {
-  var d = new Date(fecha); d.setHours(0,0,0,0);
-  var day = d.getDay();
-  var diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  return d;
-}
-function formatRangoSemana(l, d) {
-  var m = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  if (l.getFullYear() !== d.getFullYear())
-    return l.getDate()+' '+m[l.getMonth()]+' '+l.getFullYear()+' – '+d.getDate()+' '+m[d.getMonth()]+' '+d.getFullYear();
-  if (l.getMonth() === d.getMonth())
-    return l.getDate()+' – '+d.getDate()+' '+m[l.getMonth()]+' '+l.getFullYear();
-  return l.getDate()+' '+m[l.getMonth()]+' – '+d.getDate()+' '+m[d.getMonth()]+' '+l.getFullYear();
-}
-
-/* ═══════════════════════════════════════════════════
-   DATOS
-═══════════════════════════════════════════════════ */
-function cargar() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-  catch (e) { return []; }
-}
-function guardar(arr) {
-  localStorage.setItem(KEY, JSON.stringify(arr));
-  localStorage.setItem('localModifiedAt', String(Date.now()));
-}
-function nuevoId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-function getT(id) { return cargar().find(function(t) { return t.id === id; }); }
-function updateT(id, cambios) {
-  var arr = cargar();
-  var i = arr.findIndex(function(t) { return t.id === id; });
-  if (i === -1) return;
-  arr[i] = Object.assign({}, arr[i], cambios);
-  guardar(arr);
-}
-function deleteT(id) {
-  guardar(cargar().filter(function(t) { return t.id !== id; }));
-}
-
-function pendientesHoy() {
-  var h = hoy();
-  return cargar()
-    .filter(function(t) { return t.estado === 'pendiente' && t.fechaPlan === h; })
-    .sort(function(a, b) { return (a.orden || 0) - (b.orden || 0); });
-}
-function enCursoHoy() {
-  var h = hoy();
-  return cargar().find(function(t) { return t.estado === 'en-curso' && t.fechaPlan === h; });
-}
-function completadasHoy() {
-  var h = hoy();
-  return cargar()
-    .filter(function(t) { return t.estado === 'completada' && t.fechaPlan === h; })
-    .sort(function(a, b) {
-      return String(a.inicioReal || '99:99').localeCompare(String(b.inicioReal || '99:99'));
-    });
-}
-function pendientesAnteriores() {
-  return cargar()
-    .filter(function(t) { return t.estado === 'pendiente-anterior'; })
-    .sort(function(a, b) {
-      if (a.fechaPlan !== b.fechaPlan) return (b.fechaPlan||'').localeCompare(a.fechaPlan||'');
-      return (b.id || '').localeCompare(a.id || '');
-    });
-}
-
-/* ═══════════════════════════════════════════════════
-   TOAST / HEADER
-═══════════════════════════════════════════════════ */
-function showToast(msg) {
-  var t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(function() { t.classList.remove('show'); }, 2400);
-}
-function setHeaderDate() {
-  document.getElementById('header-date').textContent =
-    new Date().toLocaleDateString('es-ES', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
-}
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-/* ═══════════════════════════════════════════════════
-   RENDER — PLAN DE HOY
-═══════════════════════════════════════════════════ */
-function renderPlanHoy() {
-  var enCurso = enCursoHoy();
-  var pend = pendientesHoy();
-
-  document.getElementById('badge-plan').textContent = pend.length + (enCurso ? 1 : 0);
-
-  var activeEl = document.getElementById('plan-active');
-  if (enCurso) {
-    activeEl.style.display = 'block';
-    activeEl.innerHTML = htmlActiva(enCurso);
-  } else {
-    activeEl.style.display = 'none';
-    activeEl.innerHTML = '';
+  // ══════════════════════════════════════════
+  //  UTILIDADES DE FECHA
+  // ══════════════════════════════════════════
+  function formatISO(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
   }
 
-  var ul = document.getElementById('list-plan');
-  if (!pend.length) {
-    ul.innerHTML = enCurso
-      ? '<li class="empty-state">No hay más tareas pendientes</li>'
-      : '<li class="empty-state">Sin tareas planificadas para hoy ✨</li>';
-    return;
-  }
-  ul.innerHTML = pend.map(function(t, i) {
-    if (editandoId === t.id) return htmlEdicion(t);
-    return htmlPendiente(t, i, pend.length);
-  }).join('');
-}
-
-function htmlActiva(t) {
-  var cat = t.categoria || 'otro';
-  var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
-  return '<div class="task-active">' +
-    '<div class="task-active-label"><span class="live-dot"></span>En curso · desde ' + t.inicioReal + '</div>' +
-    '<div class="task-active-text">' + catHtml + escHtml(t.texto) + '</div>' +
-    '<div class="task-active-btns">' +
-      '<button class="btn-stop" onclick="terminarTarea(\'' + t.id + '\')">⏹ Terminar</button>' +
-      '<button class="btn-edit" onclick="iniciarEdicion(\'' + t.id + '\')" title="Editar">✏️</button>' +
-      '<button class="btn-delete" onclick="eliminarTarea(\'' + t.id + '\')" title="Eliminar">✕</button>' +
-    '</div>' +
-  '</div>';
-}
-
-function htmlPendiente(t, i, total) {
-  var cat = t.categoria || 'otro';
-  var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
-  return '<li class="task-item" data-id="' + t.id + '" data-index="' + i + '">' +
-    '<div class="order-controls">' +
-      '<span class="drag-handle" title="Arrastrar para reordenar">⠿</span>' +
-      '<button class="btn-order" onclick="moverArriba(\'' + t.id + '\')" ' + (i === 0 ? 'disabled' : '') + ' title="Subir">▲</button>' +
-      '<button class="btn-order" onclick="moverAbajo(\'' + t.id + '\')" ' + (i === total-1 ? 'disabled' : '') + ' title="Bajar">▼</button>' +
-    '</div>' +
-    '<div class="task-body">' +
-      '<div class="task-label">' + catHtml + escHtml(t.texto) + '</div>' +
-      '<div class="task-actions">' +
-        '<button class="btn-start" onclick="iniciarTarea(\'' + t.id + '\')">▶ Empezar</button>' +
-        '<button class="btn-edit" onclick="iniciarEdicion(\'' + t.id + '\')" title="Editar">✏️</button>' +
-        '<button class="btn-delete" onclick="eliminarTarea(\'' + t.id + '\')" title="Eliminar">✕</button>' +
-      '</div>' +
-    '</div>' +
-  '</li>';
-}
-
-function htmlEdicion(t) {
-  var cat = t.categoria || 'otro';
-  var opts = CATS.map(function(c) {
-    return '<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + CATS_LABEL[c] + '</option>';
-  }).join('');
-  return '<li class="task-item editing" data-id="' + t.id + '">' +
-    '<div class="edit-form">' +
-      '<input class="edit-input" id="edit-texto" value="' + escHtml(t.texto) + '" ' +
-        'onkeydown="if(event.key===\'Enter\') guardarEdicion(\'' + t.id + '\'); if(event.key===\'Escape\') cancelarEdicion()"/>' +
-      '<select class="edit-select" id="edit-cat">' + opts + '</select>' +
-      '<div class="edit-btns">' +
-        '<button class="btn-save" onclick="guardarEdicion(\'' + t.id + '\')">Guardar</button>' +
-        '<button class="btn-cancel-edit" onclick="cancelarEdicion()">Cancelar</button>' +
-      '</div>' +
-    '</div>' +
-  '</li>';
-}
-
-/* ═══════════════════════════════════════════════════
-   RENDER — COMPLETADAS HOY
-═══════════════════════════════════════════════════ */
-function renderCompletadasHoy() {
-  var list = completadasHoy();
-  var sec = document.getElementById('sec-completadas');
-  if (!list.length) { sec.style.display = 'none'; return; }
-  sec.style.display = 'block';
-  document.getElementById('badge-completadas').textContent = list.length;
-
-  var totalMin = 0;
-  var html = '';
-  list.forEach(function(t) {
-    if (editandoId === t.id) {
-      html += '<div class="completed-item" data-id="' + t.id + '">' + htmlEdicionInline(t) + '</div>';
-      return;
-    }
-    var cat = t.categoria || 'otro';
-    var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
-    var meta = '';
-    if (t.inicioReal && t.finReal) {
-      var dur = minutosEntre(t.inicioReal, t.finReal);
-      totalMin += dur;
-      meta = '<span>' + t.inicioReal + ' → ' + t.finReal + '</span><span class="dur">' + formatDuracion(dur) + '</span>';
-    } else if (t.inicioReal) {
-      meta = '<span>Inicio: ' + t.inicioReal + '</span>';
-    } else {
-      meta = '<span>Sin hora registrada</span>';
-    }
-    html += '<div class="completed-item" data-id="' + t.id + '">' +
-      '<span class="completed-dot"></span>' +
-      '<div class="completed-body">' +
-        '<div class="completed-text">' + catHtml + escHtml(t.texto) + '</div>' +
-        '<div class="completed-meta">' + meta + '</div>' +
-      '</div>' +
-      '<button class="btn-undo" onclick="devolverAPendientes(\'' + t.id + '\')" title="Devolver a pendientes">↩</button>' +
-      '<button class="btn-edit" onclick="iniciarEdicion(\'' + t.id + '\')" title="Editar">✏️</button>' +
-      '<button class="btn-delete" onclick="eliminarTarea(\'' + t.id + '\')" title="Eliminar">✕</button>' +
-    '</div>';
-  });
-  document.getElementById('list-completadas').innerHTML = html;
-
-  var sum = document.getElementById('summary-completadas');
-  if (list.length) {
-    sum.style.display = 'flex';
-    sum.innerHTML = '<span><strong>' + list.length + '</strong> ' +
-      (list.length === 1 ? 'tarea' : 'tareas') + ' completadas</span>' +
-      (totalMin > 0 ? '<span>·</span><span><strong>' + formatDuracion(totalMin) + '</strong> registradas</span>' : '');
-  } else {
-    sum.style.display = 'none';
-  }
-}
-
-function htmlEdicionInline(t) {
-  var cat = t.categoria || 'otro';
-  var opts = CATS.map(function(c) {
-    return '<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + CATS_LABEL[c] + '</option>';
-  }).join('');
-  return '<div class="edit-form">' +
-    '<input class="edit-input" id="edit-texto" value="' + escHtml(t.texto) + '"/>' +
-    '<select class="edit-select" id="edit-cat">' + opts + '</select>' +
-    '<div class="edit-btns">' +
-      '<button class="btn-save" onclick="guardarEdicion(\'' + t.id + '\')">Guardar</button>' +
-      '<button class="btn-cancel-edit" onclick="cancelarEdicion()">Cancelar</button>' +
-    '</div>' +
-  '</div>';
-}
-
-/* ═══════════════════════════════════════════════════
-   RENDER — PENDIENTES ANTERIORES
-═══════════════════════════════════════════════════ */
-function renderPendientesAnteriores() {
-  var list = pendientesAnteriores();
-  var sec = document.getElementById('sec-pendientes');
-  if (!list.length) { sec.style.display = 'none'; return; }
-  sec.style.display = 'block';
-  document.getElementById('badge-pendientes').textContent = list.length;
-
-  var html = '';
-  list.forEach(function(t) {
-    if (editandoId === t.id) {
-      html += '<div class="completed-item" data-id="' + t.id + '">' + htmlEdicionInline(t) + '</div>';
-      return;
-    }
-    var cat = t.categoria || 'otro';
-    var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
-    html += '<div class="completed-item" data-id="' + t.id + '">' +
-      '<span class="completed-dot" style="background:var(--amber-light)"></span>' +
-      '<div class="completed-body">' +
-        '<div class="completed-text">' + catHtml + escHtml(t.texto) + '</div>' +
-        '<div class="completed-meta"><span>📅 ' + formatFechaLeg(t.fechaPlan) + '</span></div>' +
-      '</div>' +
-      '<button class="btn-move-hoy" onclick="moverPendienteAHoy(\'' + t.id + '\')">▶ Mover a hoy</button>' +
-      '<button class="btn-edit" onclick="iniciarEdicion(\'' + t.id + '\')" title="Editar">✏️</button>' +
-      '<button class="btn-delete" onclick="eliminarTarea(\'' + t.id + '\')" title="Eliminar">✕</button>' +
-    '</div>';
-  });
-  document.getElementById('list-pendientes').innerHTML = html;
-}
-
-/* ═══════════════════════════════════════════════════
-   RENDER — TODO
-═══════════════════════════════════════════════════ */
-function renderAll() {
-  renderPlanHoy();
-  renderCompletadasHoy();
-  renderPendientesAnteriores();
-  if (document.getElementById('view-semana').classList.contains('visible')) renderSemana();
-  if (document.getElementById('view-hist').classList.contains('visible')) renderHistorial();
-}
-
-/* ═══════════════════════════════════════════════════
-   RENDER — HISTORIAL
-═══════════════════════════════════════════════════ */
-function renderHistorial() {
-  var todas = cargar().filter(function(t) { return t.estado === 'completada'; });
-  document.getElementById('badge-hist').textContent = todas.length;
-
-  var q = (document.getElementById('inp-buscar').value || '').trim().toLowerCase();
-  var filtradas = q
-    ? todas.filter(function(t) { return t.texto.toLowerCase().indexOf(q) !== -1; })
-    : todas;
-  var cont = document.getElementById('hist-content');
-
-  if (!filtradas.length) {
-    cont.innerHTML = '<div class="empty-state" style="padding:30px">' +
-      (q ? 'No se encontraron tareas.' : 'Todavía no hay tareas completadas.') + '</div>';
-    return;
+  function getHoy()    { return formatISO(new Date()); }
+  function getManana() {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return formatISO(d);
   }
 
-  var grupos = {};
-  filtradas.forEach(function(t) {
-    if (!grupos[t.fechaPlan]) grupos[t.fechaPlan] = [];
-    grupos[t.fechaPlan].push(t);
-  });
-  var fechas = Object.keys(grupos).sort(function(x, y) { return y.localeCompare(x); });
-
-  cont.innerHTML = fechas.map(function(fecha) {
-    var lista = grupos[fecha].sort(function(a, b) {
-      return String(a.inicioReal || '99:99').localeCompare(String(b.inicioReal || '99:99'));
-    });
-    var totalMin = lista.reduce(function(s, t) {
-      if (t.inicioReal && t.finReal) return s + minutosEntre(t.inicioReal, t.finReal);
-      return s;
-    }, 0);
-    var items = lista.map(function(t) {
-      var cat = t.categoria || 'otro';
-      var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
-      var time = (t.inicioReal && t.finReal)
-        ? t.inicioReal + ' → ' + t.finReal + ' · ' + formatDuracion(minutosEntre(t.inicioReal, t.finReal))
-        : (t.inicioReal ? 'Inicio: ' + t.inicioReal : '');
-      return '<div class="completed-item" data-id="' + t.id + '">' +
-        '<span class="completed-dot"></span>' +
-        '<div class="completed-body">' +
-          '<div class="completed-text">' + catHtml + escHtml(t.texto) + '</div>' +
-          (time ? '<div class="completed-meta"><span>' + time + '</span></div>' : '') +
-        '</div>' +
-        '<button class="btn-undo" onclick="devolverDesdeHistorial(\'' + t.id + '\')" title="Devolver a hoy">↩</button>' +
-        '<button class="btn-delete" onclick="eliminarTarea(\'' + t.id + '\')" title="Eliminar">✕</button>' +
-      '</div>';
-    }).join('');
-    return '<div class="day-group">' +
-      '<div class="day-head">' +
-        '<span class="day-title">' + formatFechaLarga(fecha) + '</span>' +
-        '<span class="day-meta">' + lista.length + ' ' +
-          (lista.length === 1 ? 'tarea' : 'tareas') +
-          (totalMin > 0 ? ' · ' + formatDuracion(totalMin) : '') + '</span>' +
-      '</div>' +
-      items +
-    '</div>';
-  }).join('');
-}
-
-/* ═══════════════════════════════════════════════════
-   RENDER — SEMANA
-═══════════════════════════════════════════════════ */
-function renderSemana() {
-  var hoyD = new Date();
-  var lunes = lunesDe(hoyD);
-  lunes.setDate(lunes.getDate() + semanaOffset * 7);
-  var domingo = new Date(lunes);
-  domingo.setDate(domingo.getDate() + 6);
-
-  document.getElementById('week-range').textContent = formatRangoSemana(lunes, domingo);
-  document.getElementById('btn-current-week').style.display = semanaOffset === 0 ? 'none' : 'block';
-
-  var iniISO = isoDe(lunes), finISO = isoDe(domingo);
-  var todasSemana = cargar().filter(function(t) {
-    return t.fechaPlan >= iniISO && t.fechaPlan <= finISO;
-  });
-  var delSemana = todasSemana.filter(function(t) {
-    return t.estado === 'completada';
-  });
-  var pendientesSemana = todasSemana.filter(function(t) {
-    return t.estado === 'pendiente' || t.estado === 'en-curso' || t.estado === 'pendiente-anterior';
-  });
-
-  var totalMin = 0, masLarga = 0;
-  delSemana.forEach(function(t) {
-    if (t.inicioReal && t.finReal) {
-      var d = minutosEntre(t.inicioReal, t.finReal);
-      totalMin += d;
-      if (d > masLarga) masLarga = d;
-    }
-  });
-
-  var totalPlan = todasSemana.length;
-  var hechas = delSemana.length;
-  var tareasValue = totalPlan > 0 ? (hechas + '/' + totalPlan) : hechas;
-  var tareasLabel = totalPlan > 0 ? 'Hechas / plan' : (hechas === 1 ? 'Tarea' : 'Tareas');
-
-  document.getElementById('week-stats').innerHTML =
-    '<div class="stat"><div class="stat-value">' + formatDuracion(totalMin) + '</div><div class="stat-label">Total</div></div>' +
-    '<div class="stat"><div class="stat-value">' + tareasValue + '</div><div class="stat-label">' + tareasLabel + '</div></div>' +
-    '<div class="stat"><div class="stat-value">' + formatDuracion(Math.round(totalMin / 7)) + '</div><div class="stat-label">Media diaria</div></div>' +
-    '<div class="stat"><div class="stat-value">' + (masLarga > 0 ? formatDuracion(masLarga) : '—') + '</div><div class="stat-label">Más larga</div></div>';
-
-  // Bar chart
-  var dias = [];
-  for (var i = 0; i < 7; i++) {
-    var d = new Date(lunes); d.setDate(d.getDate() + i);
-    dias.push({ fecha: isoDe(d), total: 0 });
+  function formatFechaLeg(fechaISO) {
+    if (!fechaISO) return '';
+    const [y, m, d] = fechaISO.split('-');
+    const meses = ['ene','feb','mar','abr','may','jun',
+                   'jul','ago','sep','oct','nov','dic'];
+    return parseInt(d) + ' ' + meses[parseInt(m)-1] + ' ' + y;
   }
-  var hoyStr = hoy();
-  delSemana.forEach(function(t) {
-    if (t.inicioReal && t.finReal) {
-      var dd = minutosEntre(t.inicioReal, t.finReal);
-      for (var j = 0; j < dias.length; j++) {
-        if (dias[j].fecha === t.fechaPlan) { dias[j].total += dd; break; }
-      }
+
+  // ══════════════════════════════════════════
+  //  UTILIDADES GENERALES
+  // ══════════════════════════════════════════
+  function escHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function uid() {
+    return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function setHeaderDate() {
+    const d = new Date();
+    const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('header-date').textContent =
+      d.toLocaleDateString('es-ES', opts);
+  }
+
+  // ══════════════════════════════════════════
+  //  ACCESO A DATOS
+  // ══════════════════════════════════════════
+  function cargarPlanes() {
+    try { return JSON.parse(localStorage.getItem(KEY_PLANES)) || {}; }
+    catch { return {}; }
+  }
+  function guardarPlanes(p) {
+    localStorage.setItem(KEY_PLANES, JSON.stringify(p));
+  }
+
+  function cargarPorHacer() {
+    try { return JSON.parse(localStorage.getItem(KEY_POR_HACER)) || []; }
+    catch { return []; }
+  }
+  function guardarPorHacer(t) {
+    localStorage.setItem(KEY_POR_HACER, JSON.stringify(t));
+  }
+
+  function cargarHistorial() {
+    try { return JSON.parse(localStorage.getItem(KEY_HIST)) || []; }
+    catch { return []; }
+  }
+  function guardarHistorial(t) {
+    localStorage.setItem(KEY_HIST, JSON.stringify(t));
+  }
+
+  function getPlan(fecha) {
+    const planes = cargarPlanes();
+    return planes[fecha] || null;
+  }
+
+  function setPlanTareas(fecha, tareas) {
+    const planes = cargarPlanes();
+    planes[fecha] = tareas;
+    guardarPlanes(planes);
+  }
+
+  function ensurePlan(fecha) {
+    const planes = cargarPlanes();
+    if (!planes[fecha]) {
+      planes[fecha] = [];
+      guardarPlanes(planes);
     }
-  });
-  var maxTotal = Math.max.apply(null, dias.map(function(x) { return x.total; }).concat([1]));
-  var nombres = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    return planes[fecha];
+  }
 
-  document.getElementById('bar-chart').innerHTML = dias.map(function(d, i) {
-    var pct = d.total > 0 ? Math.max((d.total / maxTotal) * 100, 3) : 0;
-    return '<div class="bar-day' + (d.fecha === hoyStr ? ' today' : '') + '">' +
-      '<div class="bar-value">' + (d.total > 0 ? formatDuracion(d.total) : '') + '</div>' +
-      '<div class="bar-col">' + (pct > 0 ? '<div class="bar-fill" style="height:' + pct.toFixed(1) + '%"></div>' : '') + '</div>' +
-      '<div class="bar-label">' + nombres[i] + '</div>' +
-    '</div>';
-  }).join('');
+  // ══════════════════════════════════════════
+  //  ESTADO GLOBAL
+  // ══════════════════════════════════════════
+  let fechaActiva = getHoy();
 
-  // Pendientes de la semana
-  var secPend = document.getElementById('sec-semana-pend');
-  if (pendientesSemana.length) {
-    secPend.style.display = 'block';
-    document.getElementById('badge-semana-pend').textContent = pendientesSemana.length;
+  // Devuelve la lista de tareas según tipo ('plan' | 'porhacer' | 'hist')
+  function getLista(tipo) {
+    if (tipo === 'plan') return getPlan(fechaActiva) || [];
+    if (tipo === 'porhacer') return cargarPorHacer();
+    if (tipo === 'hist') return cargarHistorial();
+    return [];
+  }
 
-    var porDia = {};
-    pendientesSemana.forEach(function(t) {
-      var f = t.fechaPlan || 'sin-fecha';
-      if (!porDia[f]) porDia[f] = [];
-      porDia[f].push(t);
-    });
-    var diasPend = Object.keys(porDia).sort();
-    document.getElementById('list-semana-pend').innerHTML = diasPend.map(function(d) {
-      var items = porDia[d].sort(function(a, b) {
-        return (a.orden || 0) - (b.orden || 0);
+  function setLista(tipo, lista) {
+    if (tipo === 'plan') setPlanTareas(fechaActiva, lista);
+    else if (tipo === 'porhacer') guardarPorHacer(lista);
+    else if (tipo === 'hist') guardarHistorial(lista);
+  }
+
+  // ══════════════════════════════════════════
+  //  SINCRONIZACIÓN FIREBASE
+  // ══════════════════════════════════════════
+  function subirANube(silencioso) {
+    if (!fbUser) return Promise.resolve();
+    const datos = {
+      planes: cargarPlanes(),
+      porHacer: cargarPorHacer(),
+      historial: cargarHistorial(),
+      lastUpdate: new Date().getTime()
+    };
+    return fbDb.collection('usuarios').doc(fbUser.uid)
+      .set({ gestorPlanesDiarios: datos }, { merge: true })
+      .then(function() {
+        localStorage.setItem(KEY_ULT_SUBIDA, datos.lastUpdate);
+        if (!silencioso) showToast("☁️ Datos guardados en la nube");
+      })
+      .catch(function(e) {
+        console.error(e);
+        if (!silencioso) showToast("❌ Error al guardar");
       });
-      var itemsHtml = items.map(function(t) {
-        var cat = t.categoria || 'otro';
-        var catHtml = '<span class="cat-pill cat-' + cat + '">' + CATS_LABEL[cat] + '</span>';
-        var estadoTxt = t.estado === 'en-curso' ? '▶ En curso'
-          : (t.estado === 'pendiente-anterior' ? '⏳ Pendiente anterior' : '⏳ Pendiente');
-        var dotColor = t.estado === 'en-curso' ? 'var(--slate)'
-          : (t.estado === 'pendiente-anterior' ? 'var(--amber-light)' : 'var(--amber)');
-        return '<div class="completed-item">' +
-          '<span class="completed-dot" style="background:' + dotColor + '"></span>' +
-          '<div class="completed-body">' +
-            '<div class="completed-text">' + catHtml + escHtml(t.texto) + '</div>' +
-            '<div class="completed-meta"><span>' + estadoTxt + '</span></div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-      return '<div class="day-group">' +
-        '<div class="day-head">' +
-          '<span class="day-title">' + formatFechaLarga(d) + '</span>' +
-          '<span class="day-meta">' + items.length + ' ' + (items.length === 1 ? 'pendiente' : 'pendientes') + '</span>' +
-        '</div>' +
-        itemsHtml +
-      '</div>';
-    }).join('');
-  } else {
-    secPend.style.display = 'none';
   }
 
-  // Por categoría
-  var porCat = {};
-  delSemana.forEach(function(t) {
-    if (t.inicioReal && t.finReal) {
-      var c = t.categoria || 'otro';
-      porCat[c] = (porCat[c] || 0) + minutosEntre(t.inicioReal, t.finReal);
+  function aplicarDatosNube(d) {
+    localStorage.setItem(KEY_PLANES,    JSON.stringify(d.planes    || {}));
+    localStorage.setItem(KEY_POR_HACER, JSON.stringify(d.porHacer  || []));
+    localStorage.setItem(KEY_HIST,      JSON.stringify(d.historial || []));
+    renderAll();
+    if (document.getElementById('view-historial').classList.contains('visible')) {
+      renderHistorial();
     }
-  });
-  var cats = Object.keys(porCat)
-    .map(function(c) { return { cat: c, total: porCat[c] }; })
-    .filter(function(x) { return x.total > 0; })
-    .sort(function(a, b) { return b.total - a.total; });
-
-  var secCats = document.getElementById('sec-cats');
-  if (!cats.length) { secCats.style.display = 'none'; }
-  else {
-    secCats.style.display = 'block';
-    document.getElementById('cat-breakdown').innerHTML = cats.map(function(c) {
-      var pct = (c.total / totalMin) * 100;
-      return '<div class="cat-row">' +
-        '<span class="cat-name">' + CATS_LABEL[c.cat] + '</span>' +
-        '<div class="cat-bar"><div class="cat-bar-fill" style="width:' + pct.toFixed(1) + '%;background:' + CATS_COLOR[c.cat] + '"></div></div>' +
-        '<span class="cat-time">' + formatDuracion(c.total) + '</span>' +
-      '</div>';
-    }).join('');
   }
-}
 
-/* ═══════════════════════════════════════════════════
-   ACCIONES
-═══════════════════════════════════════════════════ */
-function agregarTarea() {
-  var inp = document.getElementById('inp-nueva-tarea');
-  var texto = inp.value.trim();
-  if (!texto) { inp.focus(); return; }
+  function sincronizarBidireccional() {
+    if (!fbUser) return;
+    var btnSync = document.getElementById('btn-sync');
+    if (btnSync) btnSync.disabled = true;
+    showToast("🔄 Sincronizando…");
 
-  var sel = document.getElementById('sel-dia').value;
-  var fecha = sel === 'manana' ? manana() : hoy();
-
-  var arr = cargar();
-  var maxOrden = arr
-    .filter(function(t) { return t.estado === 'pendiente' && t.fechaPlan === fecha; })
-    .reduce(function(m, t) { return Math.max(m, t.orden || 0); }, 0);
-
-  arr.push({
-    id: nuevoId(), texto: texto, categoria: categoriaActual,
-    fechaPlan: fecha, estado: 'pendiente',
-    inicioReal: null, finReal: null, orden: maxOrden + 1
-  });
-  guardar(arr);
-  inp.value = '';
-  document.getElementById('sel-dia').value = 'hoy';
-  inp.focus();
-  renderAll();
-  showToast(sel === 'manana' ? '🌅 Añadida para mañana' : '✅ Tarea añadida');
-}
-
-function iniciarTarea(id) {
-  var arr = cargar();
-  var ahora = ahoraHHMM();
-  arr.forEach(function(t) {
-    if (t.estado === 'en-curso') {
-      t.estado = 'completada';
-      if (!t.finReal) t.finReal = ahora;
-    }
-  });
-  var t = arr.find(function(x) { return x.id === id; });
-  if (!t) return;
-  t.estado = 'en-curso';
-  t.inicioReal = ahora;
-  t.finReal = null;
-  guardar(arr);
-  renderAll();
-  showToast('▶ Tarea iniciada');
-}
-
-function terminarTarea(id) {
-  updateT(id, { estado: 'completada', finReal: ahoraHHMM() });
-  renderAll();
-  showToast('✅ Tarea terminada');
-}
-
-function devolverAPendientes(id) {
-  var t = getT(id);
-  if (!t) return;
-  updateT(id, { estado: 'pendiente', inicioReal: null, finReal: null });
-  renderAll();
-  showToast('↩ Tarea devuelta a pendientes');
-}
-
-function devolverDesdeHistorial(id) {
-  var arr = cargar();
-  var t = arr.find(function(x) { return x.id === id; });
-  if (!t) return;
-  var maxOrden = arr
-    .filter(function(x) { return x.estado === 'pendiente' && x.fechaPlan === hoy(); })
-    .reduce(function(m, x) { return Math.max(m, x.orden || 0); }, 0);
-  t.estado = 'pendiente';
-  t.fechaPlan = hoy();
-  t.inicioReal = null;
-  t.finReal = null;
-  t.orden = maxOrden + 1;
-  guardar(arr);
-  renderAll();
-  showToast('↩ Tarea devuelta a hoy');
-}
-
-function moverPendienteAHoy(id) {
-  var arr = cargar();
-  var t = arr.find(function(x) { return x.id === id; });
-  if (!t) return;
-  var maxOrden = arr
-    .filter(function(x) { return x.estado === 'pendiente' && x.fechaPlan === hoy(); })
-    .reduce(function(m, x) { return Math.max(m, x.orden || 0); }, 0);
-  t.estado = 'pendiente';
-  t.fechaPlan = hoy();
-  t.orden = maxOrden + 1;
-  guardar(arr);
-  renderAll();
-  showToast('📅 Tarea movida a hoy');
-}
-
-function eliminarTarea(id) {
-  var t = getT(id);
-  if (!t) return;
-  var msg = t.estado === 'completada'
-    ? '¿Eliminar esta tarea completada?\n\n"' + t.texto + '"\n\nDesaparecerá también del historial y de las estadísticas.'
-    : '¿Eliminar esta tarea?\n\n"' + t.texto + '"';
-  if (!confirm(msg)) return;
-  if (editandoId === id) editandoId = null;
-  deleteT(id);
-  renderAll();
-  showToast('🗑 Tarea eliminada');
-}
-
-/* ═══════════════════════════════════════════════════
-   EDICIÓN INLINE
-═══════════════════════════════════════════════════ */
-function iniciarEdicion(id) {
-  editandoId = id;
-  renderAll();
-  setTimeout(function() {
-    var inp = document.getElementById('edit-texto');
-    if (inp) { inp.focus(); inp.select(); }
-  }, 40);
-}
-
-function guardarEdicion(id) {
-  var inp = document.getElementById('edit-texto');
-  var sel = document.getElementById('edit-cat');
-  if (!inp) return;
-  var texto = inp.value.trim();
-  if (!texto) { inp.focus(); return; }
-  updateT(id, { texto: texto, categoria: sel ? sel.value : 'personal' });
-  editandoId = null;
-  renderAll();
-  showToast('✏️ Tarea actualizada');
-}
-
-function cancelarEdicion() {
-  editandoId = null;
-  renderAll();
-}
-
-/* ═══════════════════════════════════════════════════
-   REORDENAR (con persistencia correcta)
-═══════════════════════════════════════════════════ */
-function reordenarPendientes(arr, from, to) {
-  if (from === to) return;
-  var moved = arr.splice(from, 1)[0];
-  arr.splice(to, 0, moved);
-
-  // ⚠ FIX: actualizar "all" buscando por id, no por referencia
-  var all = cargar();
-  arr.forEach(function(t, i) {
-    var idx = all.findIndex(function(x) { return x.id === t.id; });
-    if (idx !== -1) all[idx].orden = i;
-  });
-  guardar(all);
-  renderAll();
-}
-
-function moverArriba(id) {
-  var arr = pendientesHoy();
-  var i = arr.findIndex(function(t) { return t.id === id; });
-  if (i <= 0) return;
-  reordenarPendientes(arr, i, i - 1);
-}
-function moverAbajo(id) {
-  var arr = pendientesHoy();
-  var i = arr.findIndex(function(t) { return t.id === id; });
-  if (i === -1 || i >= arr.length - 1) return;
-  reordenarPendientes(arr, i, i + 1);
-}
-
-/* ═══════════════════════════════════════════════════
-   DRAG & DROP con Pointer Events (ratón + táctil)
-═══════════════════════════════════════════════════ */
-var pointerState = null;
-
-function setupDragAndDrop() {
-  var ul = document.getElementById('list-plan');
-
-  ul.addEventListener('pointerdown', function(e) {
-    var handle = e.target.closest('.drag-handle');
-    if (!handle) return;
-    var li = handle.closest('.task-item');
-    if (!li || !li.dataset.id) return;
-
-    e.preventDefault();
-
-    pointerState = {
-      li: li,
-      originalIndex: parseInt(li.dataset.index, 10),
-      targetIdx: null,
-      pointerId: e.pointerId
-    };
-    li.classList.add('dragging');
-  });
-
-  document.addEventListener('pointermove', function(e) {
-    if (!pointerState || e.pointerId !== pointerState.pointerId) return;
-
-    var items = ul.querySelectorAll('.task-item');
-    items.forEach(function(item) { item.classList.remove('drag-over'); });
-
-    for (var i = 0; i < items.length; i++) {
-      var rect = items[i].getBoundingClientRect();
-      if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
-        if (items[i] !== pointerState.li) {
-          items[i].classList.add('drag-over');
-          pointerState.targetIdx = i;
+    fbDb.collection('usuarios').doc(fbUser.uid).get()
+      .then(function(doc) {
+        if (!doc.exists || !doc.data().gestorPlanesDiarios) {
+          return subirANube(false);
         }
-        break;
+        var d = doc.data().gestorPlanesDiarios;
+        var tsNube = d.lastUpdate || 0;
+        var tsUltimaSubida = parseInt(localStorage.getItem(KEY_ULT_SUBIDA)) || 0;
+
+        if (tsNube > tsUltimaSubida) {
+          aplicarDatosNube(d);
+          localStorage.setItem(KEY_ULT_SUBIDA, tsNube);
+          showToast("📲 Datos actualizados desde la nube");
+        } else {
+          return subirANube(false);
+        }
+      })
+      .catch(function(e) {
+        console.error(e);
+        showToast("❌ Error al sincronizar");
+      })
+      .finally(function() {
+        if (btnSync) btnSync.disabled = false;
+      });
+  }
+
+  fbAuth.onAuthStateChanged(function(user) {
+    fbUser = user;
+    const userText   = document.getElementById('sync-user-text');
+    const btnSignout = document.getElementById('btn-signout');
+    const syncLabel  = document.getElementById('sync-label');
+
+    if (user) {
+      userText.style.display = 'inline';
+      userText.textContent = user.displayName || user.email;
+      btnSignout.style.display = 'inline';
+      syncLabel.textContent = "Sincronizar";
+      sincronizarBidireccional();
+    } else {
+      userText.style.display = 'none';
+      btnSignout.style.display = 'none';
+      syncLabel.textContent = "Sincronizar tareas";
+    }
+  });
+
+  function handleSync() {
+    if (!fbUser) {
+      fbAuth.signInWithPopup(fbProvider)
+        .then(function() { showToast("Sesión iniciada"); })
+        .catch(function(e) { showToast("Error al conectar: " + e.message); });
+    } else {
+      sincronizarBidireccional();
+    }
+  }
+
+  function fbSignOut() {
+    fbAuth.signOut().then(() => {
+      fbUser = null;
+      showToast("Sesión cerrada");
+    });
+  }
+
+  // ══════════════════════════════════════════
+  //  MODAL GENÉRICO
+  // ══════════════════════════════════════════
+  let modalAction = null;
+
+  function abrirModal(titulo, bodyHtml, onConfirm, confirmText) {
+    document.getElementById('modal-title').textContent = titulo;
+    document.getElementById('modal-body').innerHTML = bodyHtml;
+    const confirmBtn = document.getElementById('modal-confirm');
+    if (onConfirm) {
+      confirmBtn.style.display = '';
+      confirmBtn.textContent = confirmText || 'Aceptar';
+    } else {
+      confirmBtn.style.display = 'none';
+    }
+    modalAction = onConfirm;
+    document.getElementById('modal-overlay').classList.add('visible');
+  }
+
+  function cerrarModal() {
+    document.getElementById('modal-overlay').classList.remove('visible');
+    modalAction = null;
+  }
+
+  function confirmarModal() {
+    if (modalAction) modalAction();
+  }
+
+  // ══════════════════════════════════════════
+  //  RENDER: SELECTOR + BARRA SEMANAL
+  // ══════════════════════════════════════════
+  function renderSelector() {
+    const hoyBtn    = document.getElementById('btn-plan-hoy');
+    const mananaBtn = document.getElementById('btn-plan-manana');
+    const picker    = document.getElementById('plan-fecha-picker');
+    if (!hoyBtn) return;
+    hoyBtn.classList.toggle('active', fechaActiva === getHoy());
+    mananaBtn.classList.toggle('active', fechaActiva === getManana());
+    picker.value = fechaActiva;
+  }
+
+  function renderWeeklyBar() {
+    const cont = document.getElementById('weekly-bar');
+    if (!cont) return;
+    cont.innerHTML = '';
+    const planes = cargarPlanes();
+    const dias = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    const ahora = new Date();
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(ahora);
+      d.setDate(d.getDate() + i);
+      const iso = formatISO(d);
+      const plan = planes[iso];
+      const isActive = iso === fechaActiva;
+      const isToday = i === 0;
+
+      let countHtml;
+      if (!plan) {
+        countHtml = '<div class="wd-count empty">—</div>';
+      } else if (plan.length === 0) {
+        countHtml = '<div class="wd-count zero">0</div>';
+      } else {
+        countHtml = '<div class="wd-count">' + plan.length + '</div>';
       }
+
+      const div = document.createElement('div');
+      div.className = 'week-day' +
+        (isActive ? ' active' : '') +
+        (isToday ? ' today' : '');
+      div.innerHTML =
+        '<div class="wd-name">' + (isToday ? 'Hoy' : dias[d.getDay()]) + '</div>' +
+        '<div class="wd-num">' + d.getDate() + '</div>' +
+        countHtml;
+
+      (function(fecha) {
+        div.onclick = function() {
+          fechaActiva = fecha;
+          renderAll();
+        };
+      })(iso);
+
+      cont.appendChild(div);
     }
-  });
+  }
 
-  document.addEventListener('pointerup', function(e) {
-    if (!pointerState || e.pointerId !== pointerState.pointerId) return;
-    var state = pointerState;
-    pointerState = null;
+  // ══════════════════════════════════════════
+  //  RENDER: CONSTRUCTOR DE TASK ITEM
+  // ══════════════════════════════════════════
+  function buildTaskItem(t, idx, tipo) {
+    const li = document.createElement('li');
+    li.className = 'task-item';
+    li.dataset.index = idx;
+    li.dataset.tipo = tipo;
+    li.draggable = true;
 
-    state.li.classList.remove('dragging');
-    ul.querySelectorAll('.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
-
-    if (state.targetIdx !== null && state.targetIdx !== state.originalIndex) {
-      reordenarPendientes(pendientesHoy(), state.originalIndex, state.targetIdx);
-      showToast('↕ Orden actualizado');
+    // Checkbox o icono según tipo
+    let checkHtml;
+    if (tipo === 'hist') {
+      checkHtml = '<span class="hist-check-icon">✓</span>';
+    } else {
+      checkHtml = '<input type="checkbox" class="task-check" id="chk-' + tipo + '-' + idx +
+        '" onchange="completarTarea(\'' + tipo + '\', ' + idx + ')"/>';
     }
-  });
 
-  document.addEventListener('pointercancel', function(e) {
-    if (!pointerState) return;
-    pointerState.li.classList.remove('dragging');
-    ul.querySelectorAll('.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
-    pointerState = null;
-  });
-}
-
-/* ═══════════════════════════════════════════════════
-   CIERRE DEL DÍA (auto + manual)
-═══════════════════════════════════════════════════ */
-function cerrarDiaManual() {
-  var hoyStr = hoy();
-  var pend = pendientesHoy();
-  var enCurso = enCursoHoy();
-  if (!pend.length && !enCurso) {
-    showToast('✨ No hay tareas pendientes hoy');
-    return;
-  }
-  var total = pend.length + (enCurso ? 1 : 0);
-  var msg = '¿Cerrar el día?\n\n' +
-    total + ' tarea(s) sin completar pasarán a «Pendientes anteriores».';
-  if (enCurso) msg += '\n\nLa tarea en curso se cerrará con la hora actual.';
-  if (!confirm(msg)) return;
-
-  var arr = cargar();
-  var ahora = ahoraHHMM();
-  arr.forEach(function(t) {
-    if (t.fechaPlan !== hoyStr) return;
-    if (t.estado === 'en-curso') {
-      t.estado = 'completada';
-      t.finReal = ahora;
-    } else if (t.estado === 'pendiente') {
-      t.estado = 'pendiente-anterior';
+    // Botones de acción
+    let actionsHtml = '';
+    if (tipo === 'plan') {
+      actionsHtml =
+        '<button class="btn-icon" title="Subir" onclick="moverTarea(\'plan\', ' + idx + ', -1)">▲</button>' +
+        '<button class="btn-icon" title="Bajar" onclick="moverTarea(\'plan\', ' + idx + ', 1)">▼</button>' +
+        '<button class="btn-edit" title="Editar" onclick="iniciarEdicion(\'plan\', ' + idx + ')">✏️</button>' +
+        '<button class="btn-delete" title="Eliminar" onclick="eliminarTarea(\'plan\', ' + idx + ')">✕</button>';
+    } else if (tipo === 'porhacer') {
+      actionsHtml =
+        '<button class="btn-icon" title="Subir" onclick="moverTarea(\'porhacer\', ' + idx + ', -1)">▲</button>' +
+        '<button class="btn-icon" title="Bajar" onclick="moverTarea(\'porhacer\', ' + idx + ', 1)">▼</button>' +
+        '<button class="btn-send" onclick="abrirModalEnviar(' + idx + ')">📆 Enviar a plan</button>' +
+        '<button class="btn-edit" title="Editar" onclick="iniciarEdicion(\'porhacer\', ' + idx + ')">✏️</button>' +
+        '<button class="btn-delete" title="Eliminar" onclick="eliminarTarea(\'porhacer\', ' + idx + ')">✕</button>';
+    } else if (tipo === 'hist') {
+      actionsHtml =
+        '<button class="btn-icon" title="Subir" onclick="moverTarea(\'hist\', ' + idx + ', -1)">▲</button>' +
+        '<button class="btn-icon" title="Bajar" onclick="moverTarea(\'hist\', ' + idx + ', 1)">▼</button>' +
+        '<button class="btn-send" onclick="abrirModalDevolver(' + idx + ')">↩ Devolver</button>' +
+        '<button class="btn-edit" title="Editar" onclick="iniciarEdicion(\'hist\', ' + idx + ')">✏️</button>' +
+        '<button class="btn-delete" title="Eliminar" onclick="eliminarTarea(\'hist\', ' + idx + ')">✕</button>';
     }
-  });
-  guardar(arr);
-  renderAll();
-  showToast('🌙 Día cerrado · ' + total + ' tarea(s) archivada(s)');
-}
 
-function autoCerrarDiaSiNecesario() {
-  var hoyStr = hoy();
-  var arr = cargar();
-  var changed = false;
-  arr.forEach(function(t) {
-    if (!t.fechaPlan || t.fechaPlan >= hoyStr) return;
-    if (t.estado === 'en-curso') {
-      t.finReal = '23:59';
-      t.estado = 'completada';
-      changed = true;
-    } else if (t.estado === 'pendiente') {
-      t.estado = 'pendiente-anterior';
-      changed = true;
+    const descHtml = t.descripcion
+      ? '<div class="task-desc" id="desc-' + tipo + '-' + idx + '">' + escHtml(t.descripcion) + '</div>'
+      : '';
+
+    li.innerHTML =
+      '<span class="drag-handle" title="Arrastrar para reordenar">⠿</span>' +
+      checkHtml +
+      '<div class="task-body">' +
+        '<label class="task-label" id="lbl-' + tipo + '-' + idx + '">' + escHtml(t.titulo) + '</label>' +
+        descHtml +
+        '<div class="task-actions" id="act-' + tipo + '-' + idx + '">' + actionsHtml + '</div>' +
+      '</div>';
+
+    li.addEventListener('dragstart', onDragStart);
+    li.addEventListener('dragover',  onDragOver);
+    li.addEventListener('dragleave', onDragLeave);
+    li.addEventListener('drop',      onDrop);
+    li.addEventListener('dragend',   onDragEnd);
+
+    return li;
+  }
+
+  // ══════════════════════════════════════════
+  //  RENDER: PLAN ACTIVO
+  // ══════════════════════════════════════════
+  function renderActivePlan() {
+    const tareas = getPlan(fechaActiva) || [];
+    const titleEl = document.getElementById('active-plan-title');
+    const badgeEl = document.getElementById('active-plan-badge');
+    const ul = document.getElementById('list-plan-activo');
+    if (!ul) return;
+
+    const esHoy = fechaActiva === getHoy();
+    const esManana = fechaActiva === getManana();
+    const etiqueta = esHoy ? 'hoy' : (esManana ? 'mañana' : formatFechaLeg(fechaActiva));
+    titleEl.textContent = '☀️ Plan de ' + etiqueta;
+    badgeEl.textContent = tareas.length;
+
+    ul.innerHTML = '';
+    if (!tareas.length) {
+      ul.innerHTML = '<li class="empty-state">Sin tareas en este plan 📝</li>';
+      return;
     }
-  });
-  if (changed) {
-    guardar(arr);
-    return true;
+    tareas.forEach(function(t, i) {
+      ul.appendChild(buildTaskItem(t, i, 'plan'));
+    });
   }
-  return false;
-}
 
-/* ═══════════════════════════════════════════════════
-   FIREBASE SYNC
-═══════════════════════════════════════════════════ */
-function subirANube(silencioso) {
-  if (!fbUser) return Promise.resolve();
-  var now = Date.now();
-  var datos = { tareas: cargar(), lastUpdate: now };
-  return fbDb.collection('usuarios').doc(fbUser.uid)
-    .set({ gestorTareas: datos }, { merge: true })
-    .then(function() {
-      localStorage.setItem('lastUploadAt', String(now));
-      if (!silencioso) showToast('✅ Guardado en la nube');
-    })
-    .catch(function(e) {
-      console.error(e);
-      if (!silencioso) showToast('❌ Error al guardar');
+  // ══════════════════════════════════════════
+  //  RENDER: TAREAS POR HACER
+  // ══════════════════════════════════════════
+  function renderPorHacer() {
+    const tareas = cargarPorHacer();
+    const ul = document.getElementById('list-por-hacer');
+    const badge = document.getElementById('badge-por-hacer');
+    if (!ul) return;
+    badge.textContent = tareas.length;
+
+    ul.innerHTML = '';
+    if (!tareas.length) {
+      ul.innerHTML = '<li class="empty-state">Sin tareas pendientes de asignar 👍</li>';
+      return;
+    }
+    tareas.forEach(function(t, i) {
+      ul.appendChild(buildTaskItem(t, i, 'porhacer'));
     });
-}
-
-function sincronizar() {
-  if (!fbUser) return Promise.resolve();
-  var btnSync = document.getElementById('btn-sync');
-  if (btnSync) btnSync.disabled = true;
-  showToast('🔄 Sincronizando…');
-
-  return fbDb.collection('usuarios').doc(fbUser.uid).get()
-    .then(function(doc) {
-      var hasCloud = doc.exists && doc.data().gestorTareas;
-      var cloud = hasCloud ? doc.data().gestorTareas : { tareas: [], lastUpdate: 0 };
-      var cloudTs = cloud.lastUpdate || 0;
-      var localMod = parseInt(localStorage.getItem('localModifiedAt')) || 0;
-      var lastUp = parseInt(localStorage.getItem('lastUploadAt')) || 0;
-
-      if (localMod > lastUp) {
-        return subirANube(false);
-      }
-      if (cloudTs > lastUp) {
-        localStorage.setItem(KEY, JSON.stringify(cloud.tareas || []));
-        localStorage.setItem('lastUploadAt', String(cloudTs));
-        localStorage.setItem('localModifiedAt', String(cloudTs));
-        autoCerrarDiaSiNecesario();
-        renderAll();
-        showToast('📲 Actualizado desde la nube');
-        return;
-      }
-      showToast('✓ Todo en sincronía');
-    })
-    .catch(function(e) {
-      console.error(e);
-      showToast('❌ Error al sincronizar');
-    })
-    .finally(function() {
-      if (btnSync) btnSync.disabled = false;
-    });
-}
-
-function handleSync() {
-  if (!fbUser) {
-    fbAuth.signInWithPopup(fbProvider)
-      .then(function() { showToast('Sesión iniciada'); })
-      .catch(function(e) { showToast('Error: ' + e.message); });
-  } else {
-    sincronizar();
   }
-}
 
-function fbSignOut() {
-  fbAuth.signOut().then(function() {
-    fbUser = null;
-    showToast('Sesión cerrada');
-  });
-}
+  // ══════════════════════════════════════════
+  //  RENDER: HISTORIAL
+  // ══════════════════════════════════════════
+  function renderHistorial() {
+    const hist = cargarHistorial();
+    const cont = document.getElementById('hist-content');
+    const badge = document.getElementById('badge-hist');
+    const btnClear = document.getElementById('btn-clear-hist');
+    if (badge) badge.textContent = hist.length;
+    if (btnClear) btnClear.disabled = !hist.length;
+    if (!cont) return;
 
-fbAuth.onAuthStateChanged(function(user) {
-  fbUser = user;
-  var userText = document.getElementById('sync-user-text');
-  var btnSignout = document.getElementById('btn-signout');
-  var syncLabel = document.getElementById('sync-label');
-
-  if (user) {
-    userText.style.display = 'inline';
-    userText.textContent = user.displayName || user.email;
-    btnSignout.style.display = 'inline';
-    syncLabel.textContent = 'Sincronizar';
-    sincronizar().then(function() {
-      autoCerrarDiaSiNecesario();
-      renderAll();
+    cont.innerHTML = '';
+    if (!hist.length) {
+      cont.innerHTML = '<div class="empty-state" style="padding:28px">No hay tareas completadas aún.</div>';
+      return;
+    }
+    const ul = document.createElement('ul');
+    ul.className = 'task-list';
+    ul.style.padding = '0 8px 8px';
+    hist.forEach(function(t, i) {
+      ul.appendChild(buildTaskItem(t, i, 'hist'));
     });
-  } else {
-    userText.style.display = 'none';
-    btnSignout.style.display = 'none';
-    syncLabel.textContent = 'Sincronizar tareas';
+    cont.appendChild(ul);
   }
-});
 
-/* ═══════════════════════════════════════════════════
-   IMPORTAR DATOS ANTIGUOS
-═══════════════════════════════════════════════════ */
-function checkDatosAntiguos() {
-  var keys = ['tareasHoy', 'tareasPendientes', 'tareasRealizadas', 'diarioActividades_v1'];
-  return keys.some(function(k) { return localStorage.getItem(k) !== null; });
-}
-
-function importarDatosAntiguos() {
-  var keys = ['tareasHoy', 'tareasPendientes', 'tareasRealizadas', 'diarioActividades_v1'];
-  var existentes = keys.filter(function(k) { return localStorage.getItem(k) !== null; });
-  if (!existentes.length) { showToast('No hay datos antiguos'); return; }
-
-  if (!confirm('Se importarán los datos de las apps antiguas (tareas y diario).\n\nLos datos originales se borrarán del navegador. ¿Continuar?')) return;
-
-  var arr = cargar();
-  var imported = 0;
-  var hoyStr = hoy();
-
-  var old1 = JSON.parse(localStorage.getItem('tareasHoy') || '[]');
-  old1.forEach(function(t) {
-    var fecha = t.fecha || hoyStr;
-    arr.push({
-      id: nuevoId(), texto: t.texto, categoria: 'personal',
-      fechaPlan: fecha,
-      estado: fecha < hoyStr ? 'pendiente-anterior' : 'pendiente',
-      inicioReal: null, finReal: null,
-      orden: 9000 + imported
-    });
-    imported++;
-  });
-
-  var old2 = JSON.parse(localStorage.getItem('tareasPendientes') || '[]');
-  old2.forEach(function(t) {
-    arr.push({
-      id: nuevoId(), texto: t.texto, categoria: 'personal',
-      fechaPlan: t.fecha || hoyStr,
-      estado: 'pendiente-anterior',
-      inicioReal: null, finReal: null,
-      orden: 9000 + imported
-    });
-    imported++;
-  });
-
-  var old3 = JSON.parse(localStorage.getItem('tareasRealizadas') || '[]');
-  old3.forEach(function(t) {
-    arr.push({
-      id: nuevoId(), texto: t.texto, categoria: 'personal',
-      fechaPlan: t.fecha || hoyStr,
-      estado: 'completada',
-      inicioReal: null, finReal: null,
-      orden: 9000 + imported
-    });
-    imported++;
-  });
-
-  var old4 = JSON.parse(localStorage.getItem('diarioActividades_v1') || '[]');
-  old4.forEach(function(a) {
-    arr.push({
-      id: nuevoId(), texto: a.texto, categoria: a.categoria || 'otro',
-      fechaPlan: a.fecha || hoyStr,
-      estado: 'completada',
-      inicioReal: a.inicio || null, finReal: a.fin || null,
-      orden: 9000 + imported
-    });
-    imported++;
-  });
-
-  guardar(arr);
-  keys.forEach(function(k) { localStorage.removeItem(k); });
-
-  document.getElementById('btn-import-old').style.display = 'none';
-  renderAll();
-  showToast('📥 ' + imported + ' elemento(s) importado(s)');
-}
-
-/* ═══════════════════════════════════════════════════
-   EXPORTAR A EXCEL
-═══════════════════════════════════════════════════ */
-function exportar() {
-  if (typeof XLSX === 'undefined') {
-    showToast('❌ Librería de exportación no disponible');
-    return;
+  // ══════════════════════════════════════════
+  //  RENDER GLOBAL
+  // ══════════════════════════════════════════
+  function renderAll() {
+    renderSelector();
+    renderWeeklyBar();
+    renderActivePlan();
+    renderPorHacer();
+    if (document.getElementById('view-historial').classList.contains('visible')) {
+      renderHistorial();
+    }
   }
-  var todas = cargar();
-  if (!todas.length) { showToast('No hay datos para exportar'); return; }
 
-  var tareas = todas.map(function(t) {
-    return {
-      'Fecha plan': t.fechaPlan || '',
-      'Estado': t.estado || '',
-      'Categoría': CATS_LABEL[t.categoria || 'otro'],
-      'Texto': t.texto || '',
-      'Inicio': t.inicioReal || '',
-      'Fin': t.finReal || '',
-      'Duración (min)': (t.inicioReal && t.finReal) ? minutosEntre(t.inicioReal, t.finReal) : ''
-    };
-  });
-  var ws1 = XLSX.utils.json_to_sheet(tareas);
+  // ══════════════════════════════════════════
+  //  NAVEGACIÓN DE FECHAS
+  // ══════════════════════════════════════════
+  function seleccionarFecha(modo, fechaInput) {
+    if (modo === 'hoy') fechaActiva = getHoy();
+    else if (modo === 'manana') fechaActiva = getManana();
+    else if (modo === 'picker') {
+      if (!fechaInput) { renderSelector(); return; }
+      fechaActiva = fechaInput;
+    }
+    renderAll();
+  }
 
-  var actividades = todas
-    .filter(function(t) { return t.estado === 'completada'; })
-    .sort(function(a, b) {
-      var c = (a.fechaPlan || '').localeCompare(b.fechaPlan || '');
-      if (c !== 0) return c;
-      return String(a.inicioReal || '99:99').localeCompare(String(b.inicioReal || '99:99'));
-    })
-    .map(function(t) {
-      return {
-        'Fecha': t.fechaPlan || '',
-        'Inicio': t.inicioReal || '',
-        'Fin': t.finReal || '',
-        'Duración': (t.inicioReal && t.finReal) ? formatDuracion(minutosEntre(t.inicioReal, t.finReal)) : '',
-        'Categoría': CATS_LABEL[t.categoria || 'otro'],
-        'Descripción': t.texto || ''
-      };
+  // ══════════════════════════════════════════
+  //  DRAG & DROP
+  // ══════════════════════════════════════════
+  let dragSrcTipo = null;
+  let dragSrcIndex = null;
+
+  function onDragStart(e) {
+    dragSrcTipo = this.dataset.tipo;
+    dragSrcIndex = parseInt(this.dataset.index);
+    this.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function onDragOver(e) {
+    if (this.dataset.tipo !== dragSrcTipo) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    this.parentNode.querySelectorAll('.task-item').forEach(function(el) {
+      el.classList.remove('drag-over');
     });
-  var ws2 = XLSX.utils.json_to_sheet(actividades);
+    this.classList.add('drag-over');
+  }
 
-  var wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws1, 'Tareas');
-  XLSX.utils.book_append_sheet(wb, ws2, 'Actividades');
-  XLSX.writeFile(wb, 'plan-diario-' + hoy() + '.xlsx');
-  showToast('⬇ Exportado');
-}
+  function onDragLeave() {
+    this.classList.remove('drag-over');
+  }
 
-/* ═══════════════════════════════════════════════════
-   NAVEGACIÓN
-═══════════════════════════════════════════════════ */
-function showView(name) {
-  if (editandoId) { editandoId = null; }
-  document.querySelectorAll('.tab').forEach(function(b) {
-    b.classList.toggle('active', b.dataset.view === name);
-  });
-  document.querySelectorAll('.view').forEach(function(v) {
-    v.classList.toggle('visible', v.id === 'view-' + name);
-  });
-  if (name === 'hoy') renderAll();
-  if (name === 'semana') renderSemana();
-  if (name === 'hist') renderHistorial();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+  function onDrop(e) {
+    e.stopPropagation();
+    const targetTipo = this.dataset.tipo;
+    const targetIndex = parseInt(this.dataset.index);
+    if (dragSrcTipo === null || targetTipo !== dragSrcTipo || dragSrcIndex === targetIndex) return;
+    const lista = getLista(targetTipo);
+    const moved = lista.splice(dragSrcIndex, 1)[0];
+    lista.splice(targetIndex, 0, moved);
+    setLista(targetTipo, lista);
+    if (targetTipo === 'plan') renderActivePlan();
+    else if (targetTipo === 'porhacer') renderPorHacer();
+    else if (targetTipo === 'hist') renderHistorial();
+    showToast('↕️ Orden actualizado');
+  }
 
-document.querySelectorAll('.tab').forEach(function(btn) {
-  btn.addEventListener('click', function() { showView(btn.dataset.view); });
-});
+  function onDragEnd() {
+    document.querySelectorAll('.task-list .task-item').forEach(function(el) {
+      el.classList.remove('dragging', 'drag-over');
+    });
+    dragSrcTipo = null;
+    dragSrcIndex = null;
+  }
 
-document.querySelectorAll('#chips-add .chip').forEach(function(chip) {
-  chip.addEventListener('click', function() {
-    document.querySelectorAll('#chips-add .chip').forEach(function(c) { c.classList.remove('active'); });
-    chip.classList.add('active');
-    categoriaActual = chip.dataset.cat;
-  });
-});
+  // ══════════════════════════════════════════
+  //  ACCIONES SOBRE TAREAS
+  // ══════════════════════════════════════════
+  function completarTarea(tipo, idx) {
+    const lista = getLista(tipo);
+    const tarea = lista[idx];
+    if (!tarea) return;
 
-document.getElementById('btn-export').addEventListener('click', exportar);
+    // Mover al historial
+    const hist = cargarHistorial();
+    hist.push({
+      id: tarea.id || uid(),
+      titulo: tarea.titulo,
+      descripcion: tarea.descripcion || ''
+    });
+    guardarHistorial(hist);
 
-document.getElementById('btn-week-prev').addEventListener('click', function() {
-  semanaOffset--; renderSemana();
-});
-document.getElementById('btn-week-next').addEventListener('click', function() {
-  semanaOffset++; renderSemana();
-});
-document.getElementById('btn-current-week').addEventListener('click', function() {
-  semanaOffset = 0; renderSemana();
-});
+    lista.splice(idx, 1);
+    setLista(tipo, lista);
 
-document.getElementById('inp-buscar').addEventListener('input', renderHistorial);
+    renderAll();
+    showToast('🎉 ¡Tarea completada!');
+  }
 
-/* ═══════════════════════════════════════════════════
-   INIT
-═══════════════════════════════════════════════════ */
-setHeaderDate();
-autoCerrarDiaSiNecesario();
-setupDragAndDrop();
-renderAll();
-
-if (checkDatosAntiguos()) {
-  document.getElementById('btn-import-old').style.display = 'inline-block';
-}
-</script>
-</body>
-</html>
+  function eliminarTarea(tipo, idx) {
+    const lista = getLista(tipo);
+    if (!lista[idx]) return;
+    lista.splice(idx, 1);
+    setLista(tipo, lista);
+    if (tipo === 'plan') renderActivePlan();
+    else if (tipo === 'porhacer') renderPorHacer();
+    else if (tipo === 'hist') renderHistorial();
+    if (
