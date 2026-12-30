@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
 Scraper de cartelera para Cines Broadway Valladolid.
-Fuentes: eCartelera + FilmAffinity
-Genera: cartelera.json en la raíz del repositorio.
+Fuentes: eCartelera + TMDB
+Genera: cartelera.json
 """
 
-import json, re, time
+import json, re, time, os
 from datetime import datetime
 from urllib.request import urlopen, Request
-from urllib.parse import urlencode, quote
-from html.parser import HTMLParser
+from urllib.parse import quote
+
+TMDB_API_KEY = os.environ.get('TMDB_API_KEY', '')
 
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
@@ -17,6 +18,29 @@ HEADERS = {
 }
 
 ECARTELERA_URL = 'https://www.ecartelera.com/cines/497,0,1.html'
+
+# Patrones de spam a eliminar de las sinopsis
+SPAM_PATTERNS = [
+    r'[¿?][Bb]usc[ao]s?.*?[Gg]oogle[^.]*\.',
+    r'[Vv]er\s*ci?ne[ao]\s*com[^.]*\.',
+    r'[Pp]elí[ck]ulas?\s+gr[ao]tis[^.]*\.',
+    r'[Ss]eries?\s+gr[ao]tis[^.]*\.',
+    r'[Nn]o\s+lo\s+cop[ií]es[^.]*\.',
+    r'es[ck]rí?be[lL]o\s+tal\s+cual[^.]*\.',
+    r'_{2,}',
+    r'⁠',
+]
+
+def limpiar_sinopsis(texto):
+    for pat in SPAM_PATTERNS:
+        texto = re.sub(pat, '', texto, flags=re.IGNORECASE)
+    texto = re.sub(r'\s{2,}', ' ', texto).strip()
+    # Si queda texto cortado al final sin punto, lo recortamos en el último punto
+    if texto and texto[-1] not in '.!?»"':
+        ultimo_punto = max(texto.rfind('.'), texto.rfind('!'), texto.rfind('?'))
+        if ultimo_punto > len(texto) // 2:
+            texto = texto[:ultimo_punto + 1]
+    return texto
 
 def get_html(url, retries=3):
     for i in range(retries):
@@ -29,202 +53,120 @@ def get_html(url, retries=3):
                 raise
             time.sleep(2)
 
-# ── Parser eCartelera ──────────────────────────────────────────────────────────
+def get_json(url, retries=3):
+    for i in range(retries):
+        try:
+            req = Request(url, headers={**HEADERS, 'Accept': 'application/json'})
+            with urlopen(req, timeout=15) as r:
+                return json.loads(r.read().decode('utf-8'))
+        except Exception as e:
+            if i == retries - 1:
+                raise
+            time.sleep(2)
 
-class ECarteleraParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.movies = []
-        self.seen = set()
-        self._in_movie = False
-        self._depth = 0
-        self._movie_start_depth = 0
-        self._buf = []
-        self._current = None
-        self._collecting_title = False
-        self._title_href = None
-        self._horarios = []
-        self._poster = None
-        self._stack = []
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        self._stack.append(tag)
-
-        href = attrs.get('href', '')
-        src  = attrs.get('src', '')
-
-        # Detectar enlace de película
-        if tag == 'a' and href.startswith('/peliculas/'):
-            titulo_candidato = True
-            self._title_href = href
-            self._collecting_title = True
-
-        # Detectar enlace de horario
-        if tag == 'a' and href.startswith('/cines/comprar/'):
-            self._in_horario = True
-
-        # Detectar póster
-        if tag == 'img' and '/carteles/' in src:
-            if self._current and not self._current.get('poster'):
-                self._current['poster'] = src.replace('_mini.jpg', '_large.jpg')
-
-    def handle_endtag(self, tag):
-        if self._stack and self._stack[-1] == tag:
-            self._stack.pop()
-        if tag == 'a':
-            self._collecting_title = False
-            self._in_horario = False if hasattr(self, '_in_horario') else False
-
-    def handle_data(self, data):
-        d = data.strip()
-        if not d:
-            return
-        if self._collecting_title and self._title_href:
-            if d and d not in self.seen and len(d) > 1:
-                self.seen.add(d)
-                self._current = {
-                    'titulo': d,
-                    'peliculaPath': self._title_href,
-                    'poster': None,
-                    'rawText': '',
-                }
-                self.movies.append(self._current)
-            self._collecting_title = False
-            self._title_href = None
-        if self._current:
-            self._current['rawText'] = (self._current.get('rawText','') + ' ' + d).strip()
-        if hasattr(self, '_in_horario') and self._in_horario:
-            if re.match(r'^\d{1,2}:\d{2}$', d):
-                if self._current:
-                    self._current.setdefault('horarios', [])
-                    if d not in self._current['horarios']:
-                        self._current['horarios'].append(d)
-
+# ── Parser eCartelera ─────────────────────────────────────────────────────────
 
 def parse_ecartelera(html):
     movies = []
     seen = set()
 
-    # 1. Separar bloques de películas admitiendo tanto rutas absolutas (https://...) como relativas
-    parts = re.split(r'(?=<a[^>]+href="[^"]*/peliculas/)', html)
+    blocks = re.split(r'<div class="titem"', html)
 
-    for part in parts:
-        # Extraer el enlace a la ficha de la película
-        link_match = re.search(r'<a[^>]+href="([^"]*/peliculas/[^"]+)"', part, re.IGNORECASE)
-        if not link_match:
+    for block in blocks[1:]:
+
+        t_match = re.search(r'class="tit"[^>]*>.*?<a[^>]+href="([^"]+)"[^>]*>([^<]+)</a>', block, re.DOTALL)
+        if not t_match:
             continue
-        path = link_match.group(1)
+        path   = t_match.group(1)
+        titulo = t_match.group(2).strip()
 
-        # 2. ¡Usamos tu descubrimiento! Extraemos el título y el cartel desde la etiqueta <img>
-        img_match = re.search(r'<img[^>]+src="([^"]+/carteles/[^"]+_mini\.jpg)"[^>]*alt="([^"]+)"', part, re.IGNORECASE)
-        
-        titulo = ""
-        poster = ""
-        if img_match:
-            poster = img_match.group(1).replace('_mini.jpg', '_large.jpg')
-            titulo = img_match.group(2).strip() # Sacamos el título limpio del atributo "alt"
-        else:
-            # Respaldo por si alguna peli no tiene póster
-            t_match = re.search(r'>\s*([^<]{2,80})\s*</a>', link_match.group(0))
-            if t_match:
-                titulo = re.sub(r'<[^>]+>', '', t_match.group(1)).strip()
-
-        if not titulo or titulo in seen or len(titulo) < 2:
+        if not titulo or titulo in seen:
             continue
         seen.add(titulo)
 
-        # 3. Extraer horarios de los botones de compra (también admitiendo rutas absolutas)
-        horarios = list(dict.fromkeys(re.findall(r'<a[^>]+href="[^"]*/cines/comprar/[^"]*"[^>]*>\s*(\d{1,2}:\d{2})\s*</a>', part, re.IGNORECASE)))
-        
-        # Respaldo por si han quitado el enlace en los horarios y ahora son texto normal
-        if not horarios:
-            horarios = list(dict.fromkeys(re.findall(r'\b([0-2]?[0-9]:[0-5][0-9])\b', part)))
+        img_match = re.search(r'<img[^>]+src="([^"]+/carteles/[^"]+_mini\.jpg)"', block, re.IGNORECASE)
+        poster = img_match.group(1).replace('_mini.jpg', '_large.jpg') if img_match else ''
 
-        # 4. Extraer el resto de información
-        text = re.sub(r'<[^>]+>', ' ', part)
-        text = re.sub(r'\s+', ' ', text)
-        dm = re.search(r'Dir\.?\s*:?\s*([A-ZÁÉÍÓÚÜÑ][^\n<]{3,50})', text, re.IGNORECASE)
-        director = dm.group(1).strip()[:60] if dm else 'Desconocido'
+        dir_block = re.search(r'class="dir"[^>]*>(.*?)</p>', block, re.DOTALL)
+        if dir_block:
+            directores = re.findall(r'<a[^>]+title="([^"]+)"', dir_block.group(1))
+            director = ', '.join(directores) if directores else 'Desconocido'
+        else:
+            director = 'Desconocido'
 
-        gm = re.search(r'(\d+ min\.)?\s*(?:[A-ZÁÉÍÓÚÜ][a-záéíóúüñ]+(?: del [A-Za-z]+)?)\s+([\wáéíóúüñÁÉÍÓÚÜÑ \/+]{3,25}?)(?:\s+Dir|\s*$)', text, re.MULTILINE)
-        genero = gm.group(2).strip() if gm else 'Sin clasificar'
+        horarios = list(dict.fromkeys(re.findall(r'data-session-time="(\d{1,2}:\d{2})"', block)))
 
         tags = []
-        if re.search(r'\bVOSE\b', part, re.I): tags.append('VOSE')
-        if '+18' in part: tags.append('+18')
-        elif '+16' in part: tags.append('+16')
-        elif '+12' in part: tags.append('+12')
+        if re.search(r'\bVOSE\b', block, re.I): tags.append('VOSE')
+        if '+18' in block: tags.append('+18')
+        elif '+16' in block: tags.append('+16')
+        elif '+12' in block: tags.append('+12')
         if not tags: tags.append('2D')
-
-        nm = re.search(r'\b([6-9]\.[0-9])\b', text)
-        nota_ec = float(nm.group(1)) if nm else 0
 
         movies.append({
             'titulo': titulo,
             'peliculaPath': path,
             'poster': poster,
             'director': director,
-            'genero': genero,
             'tags': tags,
             'horarios': horarios if horarios else ['Consultar web'],
-            'nota_ec': nota_ec,
         })
 
     return movies
 
-# ── FilmAffinity ───────────────────────────────────────────────────────────────
+# ── TMDB ──────────────────────────────────────────────────────────────────────
 
-def fetch_filmaffinity(titulo):
+def fetch_tmdb(titulo):
     try:
-        url = f'https://www.filmaffinity.com/es/search.php?stext={quote(titulo)}&stype=tit'
-        html = get_html(url)
+        url = f'https://api.themoviedb.org/3/search/movie?api_key={TMDB_API_KEY}&query={quote(titulo)}&language=es-ES'
+        data = get_json(url)
 
-        # Ver si hay redirección directa a la ficha
-        film_url = None
-        canon = re.search(r'<link[^>]+rel="canonical"[^>]+href="([^"]+)"', html)
-        if canon and re.search(r'film\d+\.html', canon.group(1)):
-            film_url = canon.group(1)
-
-        # Si hay lista, coger el primer resultado
-        if not film_url:
-            first = re.search(r'class="mc-title"[^>]*>.*?<a[^>]+href="(/film\d+\.html)"', html, re.DOTALL)
-            if first:
-                film_url = 'https://www.filmaffinity.com/es' + first.group(1)
-
-        if not film_url:
+        if not data.get('results'):
             return None
 
-        time.sleep(0.5)
-        fhtml = get_html(film_url)
+        movie    = data['results'][0]
+        movie_id = movie['id']
 
-        # Rating
-        rm = re.search(r'id="movie-rat-avg"[^>]*>\s*([\d,]+)', fhtml)
-        rating = float(rm.group(1).replace(',', '.')) if rm else 0
+        url_detail = f'https://api.themoviedb.org/3/movie/{movie_id}?api_key={TMDB_API_KEY}&language=es-ES'
+        detail = get_json(url_detail)
 
-        # Votos
-        vm = re.search(r'id="movie-count-rat"[^>]*>\s*([\d.,]+)', fhtml)
-        votos = vm.group(1) if vm else 'Sin datos'
+        rating     = round(detail.get('vote_average', 0), 1)
+        votos      = str(detail.get('vote_count', 0))
+        sinopsis   = limpiar_sinopsis(detail.get('overview', '')[:600])
+        orig_title = detail.get('original_title', '')
+        generos    = [g['name'] for g in detail.get('genres', [])]
+        genero     = ' / '.join(generos[:2]) if generos else ''
 
-        # Sinopsis
-        sm = re.search(r'id="plot-txt-\d+"[^>]*>\s*(.*?)\s*</p>', fhtml, re.DOTALL)
-        sinopsis = re.sub(r'\s+', ' ', sm.group(1)).strip()[:500] if sm else ''
-        sinopsis = re.sub('<[^>]+>', '', sinopsis).strip()
+        if rating >= 7.5:
+            val = f'Muy bien valorada: {rating:.1f}/10.'
+        elif rating >= 6.0:
+            val = f'Buena acogida: {rating:.1f}/10.'
+        elif rating > 0:
+            val = f'Valoración discreta: {rating:.1f}/10.'
+        else:
+            val = 'Sin valoración disponible aún.'
 
-        # Título original
-        om = re.search(r'itemprop="alternativeHeadline"[^>]*>\s*([^<]+)', fhtml)
-        original_title = om.group(1).strip() if om else ''
+        return {
+            'rating': rating,
+            'votos': votos,
+            'sinopsis': sinopsis,
+            'valoracionGeneral': val,
+            'url': f'https://www.themoviedb.org/movie/{movie_id}',
+            'originalTitle': orig_title,
+            'genero': genero,
+        }
 
-        return {'rating': rating, 'votos': votos, 'sinopsis': sinopsis,
-                'url': film_url, 'originalTitle': original_title}
     except Exception as e:
-        print(f'  FilmAffinity error para "{titulo}": {e}')
+        print(f'  TMDB error para "{titulo}": {e}')
         return None
 
-
-# ── Main ───────────────────────────────────────────────────────────────────────
+# ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
+    if not TMDB_API_KEY:
+        print('ERROR: variable de entorno TMDB_API_KEY no definida.')
+        return
+
     print(f'Scraping eCartelera: {ECARTELERA_URL}')
     html = get_html(ECARTELERA_URL)
 
@@ -233,49 +175,32 @@ def main():
 
     result = []
     for i, m in enumerate(movies):
-        print(f'[{i+1}/{len(movies)}] {m["titulo"]} — buscando en FilmAffinity…')
-        fa = fetch_filmaffinity(m['titulo'])
-        
-        # Aumentamos la pausa a 2 segundos para no saturar FilmAffinity y evitar bloqueos
-        time.sleep(2.0)  
-
-        # Si FilmAffinity falla o da nota 0, usamos la nota de eCartelera como respaldo
-        rating_final = fa['rating'] if (fa and fa['rating'] > 0) else m['nota_ec']
-        votos_final = fa['votos'] if (fa and fa['votos'] != 'Sin datos') else ('eCartelera' if m['nota_ec'] else 'Sin datos')
-        sinopsis_final = fa['sinopsis'] if (fa and fa['sinopsis']) else ''
-        url_final = fa['url'] if (fa and fa['url']) else 'https://www.filmaffinity.com/es/'
-
-        if rating_final >= 7.5:
-            val = f'Muy bien valorada: {rating_final:.1f}/10.'
-        elif rating_final >= 6.0:
-            val = f'Buena acogida: {rating_final:.1f}/10.'
-        elif rating_final > 0:
-            val = f'Valoración discreta: {rating_final:.1f}/10.'
-        else:
-            val = 'Sin valoración disponible aún.'
+        print(f'[{i+1}/{len(movies)}] {m["titulo"]} — buscando en TMDB…')
+        tmdb = fetch_tmdb(m['titulo'])
+        time.sleep(0.5)
 
         result.append({
             'id': str(i + 1),
             'titulo': m['titulo'],
-            'originalTitle': fa['originalTitle'] if (fa and 'originalTitle' in fa) else '',
+            'originalTitle': tmdb['originalTitle'] if tmdb else '',
             'director': m['director'],
-            'genero': m['genero'],
+            'genero': tmdb['genero'] if tmdb else '',
             'tags': m['tags'],
             'horarios': m['horarios'],
             'poster': m['poster'],
             'filmaffinity': {
-                'rating': rating_final,
-                'votos': votos_final,
-                'sinopsis': sinopsis_final,
-                'valoracionGeneral': val,
-                'url': url_final,
+                'rating':           tmdb['rating']           if tmdb else 0,
+                'votos':            tmdb['votos']            if tmdb else 'Sin datos',
+                'sinopsis':         tmdb['sinopsis']         if tmdb else '',
+                'valoracionGeneral':tmdb['valoracionGeneral']if tmdb else 'Sin valoración disponible aún.',
+                'url':              tmdb['url']              if tmdb else 'https://www.themoviedb.org',
             }
         })
 
     output = {
         'generado': datetime.now().isoformat(),
         'cine': 'Cines Broadway Valladolid',
-        'fuente': 'eCartelera + FilmAffinity',
+        'fuente': 'eCartelera + TMDB',
         'peliculas': result,
     }
 

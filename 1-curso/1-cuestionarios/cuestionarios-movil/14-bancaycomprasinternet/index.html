@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1628">
+<title>Compras por Internet y banca electrónica</title>
+<style>
+:root{
+  --c1:#25D366;--c2:#128C7E;--c3:#FFD93D;--c4:#FF6B6B;
+  --bg:#0a1628;--card:#111d35;--text:#fffffe;--sub:#a8b7d5;
+  --soft:rgba(255,255,255,.045);--border:rgba(255,255,255,.12);
+  --scale:1;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;
+  background:var(--bg);color:var(--text);
+  font:calc(clamp(15px,.72rem + .45vw,18px)*var(--scale))/1.45 "Segoe UI",Arial,sans-serif;
+}
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.12}
+.b1{width:420px;height:420px;background:var(--c1);top:-140px;left:-110px}
+.b2{width:380px;height:380px;background:var(--c4);right:-130px;bottom:-130px}
+.b3{width:300px;height:300px;background:var(--c3);left:56%;top:46%}
+
+header,main,footer{position:relative;z-index:1}
+
+/* ---------- Cabecera compacta ---------- */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px 14px;
+  padding:8px clamp(12px,2.5vw,28px);
+  border-bottom:1px solid var(--border);
+  background:rgba(10,22,40,.65);
+  backdrop-filter:blur(6px);
+}
+.brand{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:0}
+.badge{
+  flex:0 0 auto;border-radius:99px;padding:3px 10px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));
+  font-size:.6em;font-weight:800;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;
+}
+.brand h1{margin:0;font-size:1.02em;line-height:1.22;color:var(--c3);font-weight:800}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+
+button{
+  font:inherit;font-size:.78em;font-weight:700;line-height:1.2;
+  color:var(--text);background:var(--soft);border:1px solid var(--border);
+  border-radius:9px;padding:6px 11px;cursor:pointer;
+  transition:border-color .15s,background .15s;
+}
+button:hover:not(:disabled){border-color:var(--c1);background:rgba(37,211,102,.12)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+
+/* ---------- Zona central ---------- */
+main{
+  flex:1;min-height:0;overflow-y:auto;
+  padding:clamp(10px,2vh,20px) clamp(10px,3vw,40px);
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;
+}
+main::-webkit-scrollbar{width:9px}
+main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:9px}
+
+.practice{
+  width:100%;max-width:880px;margin:0 auto;
+  background:var(--card);border:1px solid var(--border);border-radius:18px;
+  padding:clamp(14px,2vw,24px);
+  display:flex;flex-direction:column;gap:clamp(9px,1.3vh,13px);
+  box-shadow:0 18px 48px rgba(0,0,0,.35);
+}
+
+.heading{
+  display:flex;gap:13px;align-items:center;
+  padding:10px 14px;border-radius:13px;
+  background:linear-gradient(135deg,rgba(37,211,102,.14),rgba(255,217,61,.05));
+  border:1px solid rgba(37,211,102,.3);
+}
+.num{
+  font-size:clamp(1.3em,1.1em + .55vw,1.75em);line-height:1;font-weight:900;
+  color:var(--c1);min-width:1em;text-align:right;flex:0 0 auto;
+}
+.qtext{flex:1;min-width:0}
+.heading h2{font-size:clamp(1em,.95em + .3vw,1.15em);line-height:1.25;margin:0;text-wrap:balance}
+.objective{margin:3px 0 0;color:var(--sub);font-weight:600;font-size:.86em;line-height:1.35}
+
+/* ---------- Opciones ---------- */
+.steps{display:flex;flex-direction:column;gap:7px;margin:0}
+.steps label{
+  padding:9px 13px;border:1px solid var(--border);border-radius:11px;
+  background:var(--soft);display:flex;gap:11px;align-items:flex-start;
+  cursor:pointer;font-size:.94em;line-height:1.35;
+  transition:border-color .15s,background .15s;
+}
+.steps label:hover{border-color:var(--c1);background:rgba(37,211,102,.05)}
+.steps label input{accent-color:var(--c1);transform:scale(1.22);margin:3px 0 0;cursor:pointer;flex:0 0 auto}
+.steps label span{flex:1;min-width:0}
+.steps label.locked{cursor:default}
+.steps label.locked:hover{border-color:var(--border);background:var(--soft)}
+.steps label.correct{border-color:var(--c1);background:rgba(37,211,102,.16)}
+.steps label.wrong{border-color:var(--c4);background:rgba(255,107,107,.12)}
+
+.badge-ok,.badge-bad{
+  font-style:normal;font-size:.7em;font-weight:800;padding:2px 8px;border-radius:99px;
+  white-space:nowrap;align-self:center;flex:0 0 auto;
+}
+.badge-ok{background:rgba(37,211,102,.22);color:#8ff0b6}
+.badge-bad{background:rgba(255,107,107,.22);color:#ffb3b3}
+
+/* ---------- Explicación ---------- */
+.tip{
+  padding:9px 13px;background:rgba(255,217,61,.09);
+  border:1px solid rgba(255,217,61,.32);border-radius:11px;margin:0;
+  font-size:.86em;line-height:1.4;
+}
+.tip strong{color:var(--c3)}
+
+/* ---------- Feedback + acciones ---------- */
+.work{
+  margin:0;padding:10px 13px;border:1px solid rgba(37,211,102,.3);
+  border-radius:12px;background:rgba(37,211,102,.055);
+}
+.feedback{font-weight:700;margin:0;font-size:.9em;line-height:1.4}
+.feedback.ok{color:#6ee7a2}
+.feedback.bad{color:#ff9b9b}
+.feedback.show{color:var(--c3)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row:empty{display:none;margin:0}
+
+/* ---------- Pie ---------- */
+footer{
+  display:flex;align-items:center;gap:10px;justify-content:space-between;
+  padding:8px clamp(12px,2.5vw,28px);
+  border-top:1px solid var(--border);background:rgba(10,22,40,.9);
+}
+footer button{min-width:92px}
+.next{
+  background:linear-gradient(135deg,var(--c3),#f59e0b);
+  color:#172033;border:0;font-weight:800;
+}
+.next:hover{filter:brightness(1.06);background:linear-gradient(135deg,var(--c3),#f59e0b)}
+.progress{flex:1;min-width:90px;text-align:center;color:var(--sub);font-size:.76em;font-weight:800}
+.bar{height:5px;max-width:320px;margin:4px auto 0;background:var(--border);border-radius:20px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c1),var(--c3));transition:width .25s}
+
+/* ---------- Paneles ---------- */
+.panel{display:none;position:fixed;inset:0;z-index:10;background:rgba(4,10,22,.92);overflow:auto;padding:20px}
+.panel.open{display:block}
+.panelbox{max-width:880px;margin:auto;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px}
+.paneltop{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.panel h2{margin:0;color:var(--c1);font-size:1.15em}
+.index{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin-top:13px}
+.index button{text-align:left;font-size:.82em;padding:8px 10px}
+.index .current{border-color:var(--c1);background:rgba(37,211,102,.13)}
+.index b{display:inline-grid;place-items:center;margin-right:7px;width:24px;height:24px;border-radius:7px;background:var(--soft);font-size:.95em}
+.small{font-size:.84em;color:var(--sub)}
+.score{display:flex;align-items:baseline;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+.scorenum{font-size:2.3em;font-weight:900;color:var(--c1);line-height:1}
+.scorelabel{color:var(--sub);font-weight:700;font-size:.9em}
+.scoremeta{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
+.chip{font-size:.76em;font-weight:800;padding:4px 10px;border-radius:99px;border:1px solid var(--border);background:var(--soft)}
+.chip.ok{color:#8ff0b6;border-color:rgba(37,211,102,.45)}
+.chip.show{color:var(--c3);border-color:rgba(255,217,61,.45)}
+.chip.pend{color:var(--sub)}
+.reslist{display:flex;flex-direction:column;gap:6px;margin:6px 0 18px}
+.reslist button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;font-size:.86em;padding:8px 10px}
+.reslist .ico{width:20px;text-align:center;font-size:1em;flex:0 0 auto}
+.reslist .rtext{flex:1;line-height:1.3}
+
+/* ---------- Móvil ---------- */
+@media(max-width:600px){
+  .brand{flex:1 1 100%}
+  .brand h1{font-size:.95em}
+  .tools{width:100%}
+  .tools button{flex:1 1 auto;padding:7px 8px;font-size:.74em}
+  .heading{gap:10px;padding:9px 12px}
+  .num{font-size:1.3em}
+  .heading h2{font-size:1em}
+  .steps label{padding:9px 11px;gap:9px;font-size:.9em}
+  .tip{font-size:.84em}
+  footer button{min-width:0;padding:8px 10px;font-size:.74em}
+  .progress{font-size:.7em}
+  .scorenum{font-size:2em}
+}
+/* Pantallas bajas: aún más compacto */
+@media(max-height:640px){
+  .practice{padding:12px;gap:8px}
+  .heading{padding:8px 12px}
+  .steps{gap:5px}
+  .steps label{padding:7px 11px}
+  .tip{padding:8px 11px;font-size:.82em}
+  .work{padding:8px 11px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<header>
+  <div class="brand">
+    <span class="badge">🛡️ Cuestionario</span>
+    <h1>Compras por Internet y banca electrónica</h1>
+  </div>
+  <div class="tools">
+    <button id="all">Todas</button>
+    <button id="results">Resultados</button>
+    <button id="smaller" aria-label="Reducir letra">A−</button>
+    <button id="bigger" aria-label="Aumentar letra">A+</button>
+    <button id="full">Pantalla completa</button>
+  </div>
+</header>
+
+<main id="main"><article class="practice" id="practice" aria-live="polite"></article></main>
+
+<footer>
+  <button id="prev">← Anterior</button>
+  <div class="progress"><span id="count"></span><div class="bar"><i id="fill"></i></div></div>
+  <button class="next" id="next">Siguiente →</button>
+</footer>
+
+<div class="panel" id="listPanel" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+  <div class="panelbox">
+    <div class="paneltop"><h2 id="listTitle">Índice de preguntas</h2><button data-close>Cerrar</button></div>
+    <div class="index" id="index"></div>
+  </div>
+</div>
+
+<div class="panel" id="resultsPanel" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="panelbox">
+    <div class="paneltop"><h2 id="resTitle">Resultados</h2><button data-close>Cerrar</button></div>
+    <div id="resultsBody"></div>
+  </div>
+</div>
+
+<script>
+const P=[
+{t:"La regla principal",o:"Antes de pagar o realizar una operación bancaria, ¿cuál es la regla principal?",opts:["Confiar en la tienda si su página tiene un diseño moderno y profesional.","Comprobar siempre qué estás haciendo y a quién estás pagando.","Realizar la operación deprisa para que no caduque la oferta."],ans:1,f:"La regla principal es sencilla: antes de pagar o realizar una operación bancaria, comprueba siempre qué estás haciendo y a quién estás pagando."},
+{t:"El candado de la dirección",o:"Que la dirección de una tienda online empiece por https:// significa que…",opts:["La conexión está cifrada, aunque no garantiza por sí solo que la tienda sea legítima.","La tienda es totalmente fiable y ya no hace falta comprobar nada más.","Los precios de esa tienda son siempre más bajos que en las demás."],ans:0,f:"https:// indica que la conexión está cifrada, pero no garantiza por sí solo que la tienda sea legítima. Hay que seguir comprobando los demás aspectos."},
+{t:"Los datos de la empresa",o:"¿Qué información debe facilitar una tienda online fiable?",opts:["Solamente un número de teléfono de atención al cliente.","Quién vende, su dirección y sus datos de contacto.","Únicamente el logotipo y el nombre comercial de la marca."],ans:1,f:"Una tienda fiable debe facilitar información sobre quién vende, su dirección y sus datos de contacto."},
+{t:"Las opiniones",o:"Al buscar valoraciones de otros compradores, ¿qué debe hacerte desconfiar?",opts:["Las reseñas excesivamente positivas o repetitivas.","Las que mencionan detalles concretos del envío o de la devolución.","Las que aparecen en páginas diferentes a la de la tienda."],ans:0,f:"Busca valoraciones de otros compradores, preferiblemente en diferentes páginas. Desconfía de las reseñas excesivamente positivas o repetitivas."},
+{t:"Ofertas demasiado buenas",o:"Un teléfono que normalmente cuesta 500 € aparece por 99 € en una tienda que no conoces. ¿Qué conviene hacer?",opts:["Comprar rápido, antes de que se agote la oferta.","Desconfiar e investigar la tienda antes de comprar.","Comprar dos unidades, porque es una ganga."],ans:1,f:"Desconfía de las ofertas demasiado buenas para ser verdad. Si un teléfono que cuesta normalmente 500 € aparece por 99 €, conviene investigar antes de comprar."},
+{t:"El consejo del buscador",o:"Si no conoces una tienda online, ¿qué conviene buscar en Internet?",opts:["Su nombre acompañado de palabras como «opiniones» o «estafa».","Su nombre acompañado de la palabra «barato».","El nombre de su fundador y su año de nacimiento."],ans:0,f:"Si no conoces una tienda, busca su nombre en Internet acompañado de palabras como «opiniones» o «estafa»."},
+{t:"La tarjeta virtual",o:"¿Qué ventaja ofrece una tarjeta virtual?",opts:["Permite pagar sin necesidad de conexión a internet.","Puede tener límites de gasto y ofrece una protección adicional.","Sustituye a la tarjeta física para sacar dinero en los cajeros."],ans:1,f:"Algunos bancos permiten crear tarjetas virtuales para comprar por Internet. Pueden tener límites de gasto y ofrecen una protección adicional."},
+{t:"PayPal",o:"¿Qué característica tiene PayPal como método de pago?",opts:["Permite pagar sin facilitar directamente los datos de tu tarjeta al vendedor.","Obliga a pagar siempre mediante transferencia bancaria.","Solo funciona en tiendas que no empiezan por https://."],ans:0,f:"PayPal permite realizar pagos sin facilitar directamente los datos de tu tarjeta al vendedor. También ofrece mecanismos de protección para determinadas compras."},
+{t:"Transferencia al vendedor",o:"¿Por qué hay que tener especial cuidado al pagar una compra con transferencia bancaria?",opts:["Porque tarda siempre más de un mes en llegar.","Porque una vez realizada puede resultar difícil recuperar el dinero si has pagado a un estafador.","Porque el banco cobra una comisión fija muy alta en todas ellas."],ans:1,f:"Con la transferencia bancaria ten especial cuidado: una vez realizada, puede resultar difícil recuperar el dinero si has pagado a un estafador."},
+{t:"Lo que nunca debes facilitar",o:"¿Qué datos no debes facilitar NUNCA a un vendedor o a un desconocido?",opts:["El modelo del producto que quieres comprar.","El PIN de tu tarjeta, tus claves bancarias y los códigos de confirmación.","La dirección de entrega y un teléfono de contacto."],ans:1,f:"¡IMPORTANTE! Nunca facilites el PIN de tu tarjeta, tus claves bancarias ni los códigos de confirmación de una operación a un vendedor o desconocido. El banco tampoco debe pedírtelos para que se los comuniques a otra persona."},
+{t:"Antes de pulsar «pagar»",o:"¿Qué debes comprobar antes de confirmar una compra por Internet?",opts:["Que el precio final incluye los gastos de envío y que la dirección de entrega es correcta.","Que la página tiene muchos colores y animaciones llamativas.","Que la tienda tiene más de mil seguidores en redes sociales."],ans:0,f:"Antes de pulsar el botón de pagar, comprueba: si estás en la tienda correcta, si el producto es el que quieres, si el precio final incluye los gastos de envío, si la dirección de entrega es correcta y si el importe es el correcto."},
+{t:"Después de comprar",o:"¿Qué conviene hacer después de realizar una compra por Internet?",opts:["Borrar todos los correos de la tienda por seguridad.","Guardar el justificante o el correo de confirmación.","Llamar a la tienda para confirmar que han recibido el pago."],ans:1,f:"Después de comprar, guarda el justificante o correo de confirmación. Te será útil si tienes que reclamar o hacer una devolución."},
+{t:"Derecho de desistimiento",o:"En las compras online realizadas a empresas, ¿cuánto tiempo tienes generalmente para desistir de la compra sin justificar el motivo?",opts:["14 días naturales desde la recepción del producto.","48 horas desde la recepción del producto.","No existe ese derecho en las compras por Internet."],ans:0,f:"Generalmente tienes derecho a desistir de la compra durante los primeros 14 días naturales desde la recepción del producto, sin necesidad de justificar el motivo. Hay excepciones, como determinados productos personalizados, bienes perecederos o contenidos digitales en ciertas condiciones."},
+{t:"Qué permite la banca electrónica",o:"¿Qué operaciones puedes realizar con la banca electrónica?",opts:["Únicamente consultar el saldo de la cuenta.","Consultar el saldo y los movimientos, hacer transferencias, pagar recibos y consultar préstamos o ahorros.","Solo hacer transferencias a cuentas de otros bancos."],ans:1,f:"La banca electrónica permite consultar el saldo, revisar movimientos y recibos, consultar los datos de las tarjetas, realizar transferencias, pagar recibos y consultar información sobre préstamos o ahorros."},
+{t:"La app oficial del banco",o:"¿Cómo debes descargar la aplicación de tu banco?",opts:["Desde el enlace que te llegue por SMS o WhatsApp.","Desde Google Play o desde el enlace de la página oficial del banco, comprobando el desarrollador.","Desde cualquier página de descargas de aplicaciones gratuitas."],ans:1,f:"Descarga siempre la aplicación desde Google Play o desde el enlace de descarga de la página oficial de tu banco. Comprueba que el desarrollador corresponde realmente a tu entidad."},
+{t:"Revisar los movimientos",o:"Consultas tu cuenta bancaria y ves un pago de 75 € que no reconoces. ¿Qué haces?",opts:["Esperar unos días para ver si desaparece solo.","Contactar inmediatamente con tu banco para informar del problema.","Publicarlo en redes sociales para avisar a otros clientes."],ans:1,f:"Es una buena costumbre revisar periódicamente los movimientos. Si encuentras un movimiento que no reconoces, contacta inmediatamente con tu banco y solicita el bloqueo de la tarjeta si puede estar comprometida."},
+{t:"Hacer una transferencia",o:"Antes de confirmar una transferencia, ¿qué datos debes comprobar cuidadosamente?",opts:["El nombre del destinatario, el IBAN y el importe.","El saldo de la cuenta del destinatario.","El número de tarjeta del destinatario."],ans:0,f:"Antes de confirmar una transferencia, comprueba cuidadosamente el nombre del destinatario, el IBAN y la cantidad. Algunas transferencias pueden ser difíciles de recuperar una vez ejecutadas."},
+{t:"El familiar que pide dinero",o:"Recibes un mensaje de un supuesto familiar pidiéndote dinero a una cuenta diferente de la habitual. ¿Qué haces?",opts:["Realizo la transferencia porque conozco a la persona.","Contacto con esa persona por teléfono antes de realizar el pago.","Le pido que me mande un mensaje más largo explicando el motivo."],ans:1,f:"Si recibes un mensaje de un supuesto familiar o conocido pidiéndote dinero a una cuenta bancaria diferente de la habitual, contacta con esa persona por teléfono antes de realizar el pago."},
+{t:"Acceder al banco",o:"¿Desde dónde NO debes acceder nunca a tu banco?",opts:["Desde la aplicación oficial descargada de Google Play.","Desde un enlace recibido por SMS, WhatsApp o correo electrónico.","Desde el navegador, escribiendo directamente la dirección oficial de tu banco."],ans:1,f:"Utiliza siempre la aplicación oficial: no accedas a tu banco desde enlaces recibidos por SMS, WhatsApp o correo electrónico. También puedes acceder desde el navegador escribiendo directamente la dirección oficial de tu banco."},
+{t:"Tarjeta perdida o robada",o:"Si pierdes o te roban la tarjeta bancaria, ¿qué debes hacer?",opts:["Contactar inmediatamente con tu banco para bloquearla.","Esperar a la siguiente compra para comprobar si sigue funcionando.","Cambiar el PIN desde un cajero automático."],ans:0,f:"Si pierdes o te roban la tarjeta, contacta inmediatamente con tu banco para bloquearla. Utiliza el teléfono oficial de atención al cliente o la aplicación bancaria, si todavía tienes acceso."},
+{t:"Claves facilitadas a un desconocido",o:"Has facilitado tus claves bancarias a un desconocido. ¿Qué debes hacer?",opts:["Esperar a ver si alguien las utiliza.","Contactar inmediatamente con el banco, solicitar el bloqueo de los accesos afectados y cambiar las claves.","Cambiar solamente la contraseña del correo electrónico."],ans:1,f:"Contacta inmediatamente con tu banco, solicita el bloqueo de los accesos afectados y cambia tus claves siguiendo las indicaciones de la entidad. No esperes a que el problema se haga más grande."}
+];
+
+const state=P.map(()=>({status:'pending',attempts:0,selected:null}));
+let current=0,scale=1;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function optionClass(i,x,st){
+  if(st.status==='correct') return i===x.ans?'correct':'';
+  if(st.status==='revealed'){
+    if(i===x.ans) return 'correct';
+    if(i===st.selected) return 'wrong';
+  }
+  if(st.status==='pending' && st.attempts>0 && i===st.selected) return 'wrong';
+  return '';
+}
+function optBadge(i,x,st){
+  if(st.status==='correct' && i===x.ans) return '<em class="badge-ok">✓ Correcta</em>';
+  if(st.status==='revealed'){
+    if(i===x.ans) return '<em class="badge-ok">✓ Correcta</em>';
+    if(i===st.selected) return '<em class="badge-bad">✗ Tu respuesta</em>';
+  }
+  if(st.status==='pending' && st.attempts>0 && i===st.selected) return '<em class="badge-bad">✗ Incorrecta</em>';
+  return '';
+}
+function feedbackInfo(st,x){
+  if(st.status==='correct') return {cls:'ok',html:'¡Correcto! Respuesta acertada.'};
+  if(st.status==='revealed') return {cls:'show',html:'La respuesta correcta es: <b>«'+esc(x.opts[x.ans])+'»</b>.'};
+  if(st.attempts>0) return {cls:'bad',html:'Respuesta incorrecta. Elige otra opción o consulta la solución.'};
+  return {cls:'',html:'Toca una opción para responder.'};
+}
+function workButtons(st){
+  if(st.status!=='pending'){
+    const last=current===P.length-1;
+    return '<button id="advance" class="next">'+(last?'Ver resultados →':'Siguiente pregunta →')+'</button>';
+  }
+  if(st.attempts>0) return '<button id="reveal">Ver la respuesta correcta</button>';
+  return '';
+}
+
+function render(){
+  const x=P[current], st=state[current];
+  const locked=st.status!=='pending';
+  const optsHtml=x.opts.map((opt,i)=>{
+    const cls=optionClass(i,x,st);
+    const checked=st.selected===i?' checked':'';
+    const disabled=locked?' disabled':'';
+    return '<label class="'+cls+(locked?' locked':'')+'">'
+      +'<input type="radio" name="q" value="'+i+'"'+checked+disabled+'>'
+      +'<span>'+esc(opt)+'</span>'
+      +optBadge(i,x,st)
+      +'</label>';
+  }).join('');
+  const fb=feedbackInfo(st,x);
+  $('practice').innerHTML=
+    '<div class="heading">'
+      +'<div class="num">'+(current+1)+'</div>'
+      +'<div class="qtext"><h2>'+esc(x.t)+'</h2><p class="objective">'+esc(x.o)+'</p></div>'
+    +'</div>'
+    +'<div class="steps">'+optsHtml+'</div>'
+    +(st.status==='pending'?'':'<p class="tip"><strong>💡 Explicación de la guía:</strong> '+esc(x.f)+'</p>')
+    +'<section class="work">'
+      +'<div class="feedback '+fb.cls+'" id="feedback" aria-live="polite">'+fb.html+'</div>'
+      +'<div class="row">'+workButtons(st)+'</div>'
+    +'</section>';
+
+  $('count').textContent='Pregunta '+(current+1)+' de '+P.length;
+  $('fill').style.width=((current+1)/P.length*100)+'%';
+  $('prev').disabled=current===0;
+  const last=current===P.length-1;
+  $('next').textContent=last?'Resultados →':'Siguiente →';
+  $('main').scrollTop=0;
+  document.title=(current+1)+'. '+x.t+' · Compras por Internet y banca electrónica';
+
+  const rev=$('reveal');
+  if(rev) rev.onclick=()=>{state[current].status='revealed';render();};
+  const adv=$('advance');
+  if(adv) adv.onclick=()=>{ if(current===P.length-1) openResults(); else go(current+1); };
+}
+
+/* Evaluación instantánea: se dispara al elegir una opción */
+$('practice').addEventListener('change', e=>{
+  const input=e.target;
+  if(!input || input.name!=='q') return;
+  onSelect(parseInt(input.value,10));
+});
+
+function onSelect(chosen){
+  const x=P[current], st=state[current];
+  if(st.status!=='pending') return;
+  if(chosen===st.selected) return;
+  st.selected=chosen;
+  if(chosen===x.ans){
+    st.status='correct';
+  }else{
+    st.attempts++;
+    if(st.attempts>=2) st.status='revealed';
+  }
+  render();
+}
+
+function go(n){current=Math.max(0,Math.min(P.length-1,n));render()}
+function openPanel(id){$(id).classList.add('open');$(id).querySelector('button').focus()}
+function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'))}
+
+function openResults(){
+  const total=P.length;
+  const correct=state.filter(s=>s.status==='correct').length;
+  const revealed=state.filter(s=>s.status==='revealed').length;
+  const pending=total-correct-revealed;
+  const pct=Math.round(correct/total*100);
+  let msg;
+  if(correct===total) msg='¡Enhorabuena! Has acertado todas las preguntas.';
+  else if(pending>0) msg='Te quedan '+pending+' pregunta'+(pending===1?'':'s')+' por resolver.';
+  else if(correct===0) msg='Has visto todas las soluciones. Repasa la guía y vuelve a intentarlo.';
+  else msg='Buen trabajo. Repasa las que has fallado y vuelve a intentarlo.';
+
+  const rows=P.map((p,i)=>{
+    const s=state[i];
+    const ico=s.status==='correct'?'✅':s.status==='revealed'?'💡':'⏳';
+    return '<button data-go="'+i+'"><span class="ico">'+ico+'</span><span class="rtext"><b>'+(i+1)+'.</b> '+esc(p.t)+'</span></button>';
+  }).join('');
+
+  $('resultsBody').innerHTML=
+    '<div class="score"><div class="scorenum">'+correct+'/'+total+'</div><div class="scorelabel">preguntas acertadas · '+pct+'%</div></div>'
+    +'<p class="small" style="margin:0 0 4px;">'+msg+'</p>'
+    +'<div class="scoremeta">'
+      +'<span class="chip ok">✅ '+correct+' correcta'+(correct===1?'':'s')+'</span>'
+      +'<span class="chip show">💡 '+revealed+' con solución vista</span>'
+      +'<span class="chip pend">⏳ '+pending+' pendiente'+(pending===1?'':'s')+'</span>'
+    +'</div>'
+    +'<div class="reslist">'+rows+'</div>'
+    +'<div class="row"><button id="resetQuiz" class="next">↻ Repetir el cuestionario</button><button data-close>Cerrar</button></div>';
+
+  $('resetQuiz').onclick=resetQuiz;
+  openPanel('resultsPanel');
+}
+
+function resetQuiz(){
+  state.forEach(s=>{s.status='pending';s.attempts=0;s.selected=null;});
+  current=0;
+  closePanels();
+  render();
+}
+
+$('prev').onclick=()=>go(current-1);
+$('next').onclick=()=>{ if(current===P.length-1) openResults(); else go(current+1); };
+$('all').onclick=()=>{
+  $('index').innerHTML=P.map((p,i)=>'<button data-go="'+i+'" class="'+(i===current?'current':'')+'"><b>'+(i+1)+'</b>'+esc(p.t)+'</button>').join('');
+  openPanel('listPanel');
+};
+$('results').onclick=openResults;
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-close]')){closePanels();return;}
+  const b=e.target.closest('[data-go]');
+  if(b){go(+b.dataset.go);closePanels();return;}
+  document.querySelectorAll('.panel').forEach(p=>{if(e.target===p) closePanels();});
+});
+
+$('smaller').onclick=()=>{scale=Math.max(.75,+(scale-.1).toFixed(1));document.documentElement.style.setProperty('--scale',scale)};
+$('bigger').onclick=()=>{scale=Math.min(1.5,+(scale+.1).toFixed(1));document.documentElement.style.setProperty('--scale',scale)};
+$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closePanels();return}
+  if(document.querySelector('.panel.open')) return;
+  if(e.target.matches('input')) return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();if(current===P.length-1) openResults(); else go(current+1);}
+  if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(current-1)}
+});
+
+render();
+</script>
+</body>
+</html>

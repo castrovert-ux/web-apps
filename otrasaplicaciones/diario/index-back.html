@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Diario de Actividad</title>
+<meta name="theme-color" content="#1C1A17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #F7F3EC;
+    --warm-white: #FDFAF5;
+    --ink: #1C1A17;
+    --ink-light: #4A4640;
+    --ink-muted: #9A9490;
+    --amber: #D4820A;
+    --amber-light: #F5C064;
+    --amber-pale: #FDF0D8;
+    --sage: #5A7A5C;
+    --sage-pale: #E8F0E8;
+    --slate: #3F6C8F;
+    --slate-pale: #E3EDF5;
+    --rose: #C0584A;
+    --rose-pale: #FAE8E6;
+    --border: #E2DDD6;
+    --shadow: rgba(28,26,23,0.08);
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--cream);
+    padding: 13px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  }
+
+  .header-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+
+  header h1 {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 1.2rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--cream);
+    white-space: nowrap;
+  }
+
+  .header-date {
+    font-size: 0.68rem;
+    font-weight: 300;
+    color: var(--amber-light);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn-hist {
+    background: none;
+    border: 1.5px solid rgba(245,192,100,0.4);
+    color: var(--amber-light);
+    padding: 7px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-hist:hover, .btn-hist.active {
+    background: var(--amber-light);
+    color: var(--ink);
+    border-color: var(--amber-light);
+  }
+
+  /* ── MAIN ── */
+  main { max-width: 720px; margin: 0 auto; padding: 18px 12px 70px; }
+
+  .section {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px var(--shadow);
+    animation: fadeUp 0.3s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+
+  .section-title {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .badge {
+    background: var(--amber-pale);
+    color: var(--amber);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    min-width: 22px;
+    text-align: center;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .badge.green { background: var(--sage-pale); color: var(--sage); }
+
+  /* ── FORMULARIO NUEVA ACTIVIDAD ── */
+  .add-area { padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .task-input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .task-input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
+  }
+  .task-input::placeholder { color: var(--ink-muted); }
+
+  .time-grid { display: flex; align-items: flex-end; gap: 8px; }
+
+  .time-field { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .time-field > span {
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .time-field input {
+    width: 100%;
+    padding: 10px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--cream);
+    font-family: inherit;
+    font-size: 0.92rem;
+    color: var(--ink);
+    outline: none;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+  }
+  .time-field input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
+  }
+  .time-field input:disabled { opacity: 0.4; }
+  .time-sep { padding-bottom: 11px; color: var(--ink-muted); font-size: 0.9rem; }
+
+  .check-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--ink-light);
+    cursor: pointer;
+    user-select: none;
+    padding: 2px 0;
+  }
+  .check-inline input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .check-inline input:checked { background: var(--slate); border-color: var(--slate); }
+  .check-inline input:checked::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 5px;
+    width: 4px; height: 8px;
+    border: 2px solid #fff;
+    border-top: none; border-left: none;
+    transform: rotate(45deg);
+  }
+
+  .btn-add {
+    padding: 12px 20px;
+    background: var(--amber);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: background 0.2s, transform 0.1s;
+    width: 100%;
+  }
+  .btn-add:hover  { background: #B86E00; }
+  .btn-add:active { transform: scale(0.98); }
+
+  /* ── LISTA DE ACTIVIDADES ── */
+  .task-list { list-style: none; padding: 0; }
+
+  .act-item {
+    position: relative;
+    padding: 12px 16px 12px 20px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .act-item:last-child { border-bottom: none; }
+  .act-item:hover { background: var(--cream); }
+
+  .act-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 12px; bottom: 12px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--amber-light);
+  }
+  .act-item.running::before { background: var(--slate); }
+  .act-item.editing::before { background: var(--amber); }
+
+  .act-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .act-range {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--amber);
+    font-variant-numeric: tabular-nums;
+  }
+  .act-item.running .act-range { color: var(--slate); }
+  .act-range .arrow { color: var(--ink-muted); font-weight: 400; margin: 0 2px; }
+
+  .act-dur {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .act-dur.live { color: var(--slate); }
+
+  .live-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--slate);
+    animation: pulse 1.4s ease-in-out infinite;
+    vertical-align: middle;
+    margin: 0 1px 1px 3px;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.3; transform: scale(0.75); }
+  }
+
+  .act-text {
+    font-size: 0.95rem;
+    color: var(--ink-light);
+    line-height: 1.45;
+    margin: 3px 0 9px;
+    word-break: break-word;
+  }
+
+  .act-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .btn-mini {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    min-height: 28px;
+  }
+  .btn-mini:hover {
+    background: var(--amber-pale);
+    color: var(--amber);
+    border-color: rgba(212,130,10,0.25);
+  }
+  .btn-mini.primary {
+    background: var(--slate-pale);
+    color: var(--slate);
+    border-color: rgba(63,108,143,0.25);
+  }
+  .btn-mini.primary:hover { background: var(--slate); color: #fff; }
+  .btn-mini.danger:hover {
+    background: var(--rose-pale);
+    color: var(--rose);
+    border-color: rgba(192,88,74,0.25);
+  }
+
+  /* ── MINI LÍNEA DE TIEMPO ── */
+  .timeline-wrap { padding: 12px 16px 6px; }
+  .tl-bar {
+    position: relative;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .tl-block {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: var(--amber-light);
+    border-right: 1px solid rgba(253,250,245,0.8);
+    border-radius: 3px;
+    min-width: 3px;
+  }
+  .tl-block.running { background: var(--slate); }
+  .tl-marks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+    color: var(--ink-muted);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── RESUMEN DEL DÍA ── */
+  .day-summary {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--cream);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .day-summary strong { color: var(--ink-light); font-weight: 600; }
+
+  /* ── EDICIÓN INLINE ── */
+  .edit-form { display: flex; flex-direction: column; gap: 8px; }
+
+  .edit-input {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1.5px solid var(--amber);
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(212,130,10,0.08);
+  }
+  .edit-times { display: flex; gap: 6px; flex-wrap: wrap; }
+  .edit-times .edit-input {
+    flex: 1;
+    min-width: 92px;
+    font-size: 0.82rem;
+    padding: 7px 9px;
+    box-shadow: none;
+    border-color: var(--border);
+  }
+  .edit-times .edit-input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,130,10,0.08); }
+
+  .edit-btns { display: flex; gap: 6px; }
+
+  .btn-save {
+    padding: 7px 16px;
+    background: var(--sage);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-save:hover { background: #4a6a4c; }
+
+  .btn-cancel-edit {
+    padding: 7px 12px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-cancel-edit:hover { background: var(--cream); }
+
+  /* ── VACÍOS ── */
+  .empty-state {
+    text-align: center;
+    padding: 26px 16px;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    font-style: italic;
+    line-height: 1.7;
+  }
+
+  /* ── HISTORIAL ── */
+  #view-hist { display: none; }
+  #view-hist.visible { display: block; }
+  #view-hoy.hidden { display: none; }
+
+  .search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .search-wrap input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--cream);
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .search-wrap input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(212,130,10,0.1);
+  }
+
+  .day-group { border-bottom: 1px solid var(--border); }
+  .day-group:last-child { border-bottom: none; }
+
+  .day-head {
+    padding: 11px 16px;
+    background: var(--cream);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .day-title {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+  .day-meta {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--ink);
+    color: var(--cream);
+    padding: 10px 20px;
+    border-radius: 30px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    z-index: 999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+    opacity: 0;
+    pointer-events: none;
+    max-width: 90vw;
+    text-align: center;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>📔 Diario de actividad</h1>
+    <span class="header-date" id="header-date"></span>
+  </div>
+  <button class="btn-hist" id="btn-toggle-hist">📂 Historial</button>
+</header>
+
+<main>
+
+  <!-- ══ VISTA HOY ══ -->
+  <div id="view-hoy">
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">✏️ Nueva actividad</span>
+      </div>
+      <form class="add-area" id="form-nueva">
+        <input type="text" class="task-input" id="inp-texto"
+               placeholder="¿Qué vas a hacer?" autocomplete="off">
+
+        <div class="time-grid">
+          <label class="time-field">
+            <span>Inicio</span>
+            <input type="time" id="inp-inicio" required>
+          </label>
+          <span class="time-sep">→</span>
+          <label class="time-field">
+            <span>Fin aprox.</span>
+            <input type="time" id="inp-fin">
+          </label>
+        </div>
+
+        <label class="check-inline">
+          <input type="checkbox" id="chk-encurso">
+          Sigue en curso (sin hora de fin todavía)
+        </label>
+
+        <button type="submit" class="btn-add">Añadir actividad</button>
+      </form>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">☀️ Actividades de hoy</span>
+        <span class="badge" id="badge-hoy">0</span>
+      </div>
+      <div class="timeline-wrap" id="timeline-wrap" hidden></div>
+      <ul class="task-list" id="list-hoy"></ul>
+      <div class="day-summary" id="summary-hoy" style="display:none"></div>
+    </div>
+
+  </div><!-- /view-hoy -->
+
+  <!-- ══ VISTA HISTORIAL ══ -->
+  <div id="view-hist">
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">📂 Registro por días</span>
+        <span class="badge green" id="badge-hist">0</span>
+      </div>
+      <div class="search-wrap">
+        <input type="search" id="inp-buscar" placeholder="Buscar en el registro…" autocomplete="off">
+      </div>
+      <div id="hist-content"></div>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   1. ESTADO Y ALMACENAMIENTO
+══════════════════════════════════════════════════ */
+const KEY = 'diarioActividades_v1';
+
+let editandoId    = null;   // id de la actividad en edición
+let editandoVista = null;   // 'hoy' | 'hist'
+let finManual     = false;  // ¿el usuario ha tocado la hora de fin?
+
+function cargarTodas() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch { return []; }
+}
+function guardarTodas(arr) {
+  localStorage.setItem(KEY, JSON.stringify(arr));
+}
+function getAct(id) {
+  return cargarTodas().find(a => a.id === id);
+}
+function updateAct(id, cambios) {
+  const todas = cargarTodas();
+  const i = todas.findIndex(a => a.id === id);
+  if (i === -1) return;
+  todas[i] = Object.assign({}, todas[i], cambios);
+  guardarTodas(todas);
+}
+function deleteAct(id) {
+  guardarTodas(cargarTodas().filter(a => a.id !== id));
+}
+function nuevoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+/* ══════════════════════════════════════════════════
+   2. UTILIDADES DE FECHA Y HORA
+══════════════════════════════════════════════════ */
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function isoDe(d) {
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function hoyISO() { return isoDe(new Date()); }
+
+function ahoraHHMM() {
+  const d = new Date();
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function aMinutos(hhmm) {
+  const p = String(hhmm || '').split(':');
+  const h = parseInt(p[0], 10);
+  const m = parseInt(p[1], 10);
+  if (isNaN(h) || isNaN(m)) return NaN;
+  return h * 60 + m;
+}
+function sumarMinutos(hhmm, min) {
+  const t = aMinutos(hhmm);
+  if (isNaN(t)) return '';
+  const total = (((t + min) % 1440) + 1440) % 1440;
+  return pad(Math.floor(total / 60)) + ':' + pad(total % 60);
+}
+function minutosEntre(ini, fin) {
+  const a = aMinutos(ini), b = aMinutos(fin);
+  if (isNaN(a) || isNaN(b)) return 0;
+  let d = b - a;
+  if (d < 0) d += 1440;   // cruza medianoche
+  return d;
+}
+function duracionDe(a) {
+  return minutosEntre(a.inicio, a.fin || ahoraHHMM());
+}
+function formatDuracion(min) {
+  if (!min || min < 0) return '0 min';
+  if (min < 60) return min + ' min';
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? h + ' h ' + m + ' min' : h + ' h';
+}
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function formatFechaLarga(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const fecha = new Date(y, m - 1, d);
+  const ayer = new Date();
+  ayer.setDate(ayer.getDate() - 1);
+
+  if (iso === hoyISO()) return 'Hoy';
+  if (iso === isoDe(ayer)) return 'Ayer';
+
+  const opts = { weekday: 'long', day: 'numeric', month: 'long' };
+  if (y !== new Date().getFullYear()) opts.year = 'numeric';
+  return cap(fecha.toLocaleDateString('es-ES', opts));
+}
+
+function setHeaderDate() {
+  const d = new Date();
+  document.getElementById('header-date').textContent =
+    d.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ══════════════════════════════════════════════════
+   3. RENDER — VISTA HOY
+══════════════════════════════════════════════════ */
+function renderHoy() {
+  const hoyStr = hoyISO();
+  const delDia = cargarTodas()
+    .filter(a => a.fecha === hoyStr)
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
+
+  document.getElementById('badge-hoy').textContent = delDia.length;
+  renderTimeline(delDia);
+
+  const ul = document.getElementById('list-hoy');
+  if (!delDia.length) {
+    ul.innerHTML = '<li class="empty-state">Aún no has registrado nada hoy.<br>Añade tu primera actividad arriba ☝️</li>';
+  } else {
+    ul.innerHTML = delDia.map(a => htmlActividad(a, 'hoy')).join('');
+  }
+
+  const sum = document.getElementById('summary-hoy');
+  if (delDia.length) {
+    const total = delDia.reduce((s, a) => s + duracionDe(a), 0);
+    sum.style.display = 'flex';
+    sum.innerHTML =
+      '<span><strong>' + delDia.length + '</strong> ' +
+      (delDia.length === 1 ? 'actividad' : 'actividades') + '</span>' +
+      '<span>·</span>' +
+      '<span><strong>' + formatDuracion(total) + '</strong> registradas</span>';
+  } else {
+    sum.style.display = 'none';
+    sum.innerHTML = '';
+  }
+}
+
+function renderTimeline(lista) {
+  const wrap = document.getElementById('timeline-wrap');
+  if (!lista.length) { wrap.hidden = true; wrap.innerHTML = ''; return; }
+  wrap.hidden = false;
+
+  const bloques = lista.map(a => {
+    const ini = aMinutos(a.inicio);
+    let fin = a.fin ? aMinutos(a.fin) : aMinutos(ahoraHHMM());
+    if (isNaN(ini) || isNaN(fin)) return '';
+    if (fin <= ini) fin = 1440;                       // cortamos al final del día
+    const left  = (ini / 1440) * 100;
+    const width = Math.max(((fin - ini) / 1440) * 100, 0.5);
+    const tip   = escHtml(a.texto) + ' (' + a.inicio + ' – ' + (a.fin || 'ahora') + ')';
+    return '<div class="tl-block' + (a.fin ? '' : ' running') + '" style="left:' +
+           left.toFixed(2) + '%;width:' + width.toFixed(2) + '%" title="' + tip + '"></div>';
+  }).join('');
+
+  wrap.innerHTML =
+    '<div class="tl-bar">' + bloques + '</div>' +
+    '<div class="tl-marks"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>';
+}
+
+/* ── HTML de una actividad ── */
+function htmlActividad(a, vista) {
+  if (editandoId === a.id && editandoVista === vista) return htmlEdicion(a, vista);
+
+  const enCurso = !a.fin;
+  const dur = duracionDe(a);
+  const finTxt = enCurso ? '<span class="live-dot"></span>ahora' : a.fin;
+  const durTxt = enCurso
+    ? '<span class="dur-live">' + formatDuracion(dur) + '</span> · en curso'
+    : formatDuracion(dur);
+
+  return '<li class="act-item' + (enCurso ? ' running' : '') + '"' +
+         (enCurso ? ' data-running="' + a.id + '"' : '') + '>' +
+    '<div class="act-top">' +
+      '<span class="act-range">' + a.inicio + ' <span class="arrow">→</span> ' + finTxt + '</span>' +
+      '<span class="act-dur' + (enCurso ? ' live' : '') + '">' + durTxt + '</span>' +
+    '</div>' +
+    '<div class="act-text">' + escHtml(a.texto) + '</div>' +
+    '<div class="act-btns">' +
+      (enCurso ? '<button class="btn-mini primary" data-action="terminar" data-id="' + a.id + '">⏹ Terminar</button>' : '') +
+      '<button class="btn-mini" data-action="editar" data-id="' + a.id + '">✏️ Editar</button>' +
+      '<button class="btn-mini danger" data-action="borrar" data-id="' + a.id + '">🗑 Eliminar</button>' +
+    '</div>' +
+  '</li>';
+}
+
+function htmlEdicion(a, vista) {
+  const p = 'edit-' + vista + '-' + a.id;
+  return '<li class="act-item editing">' +
+    '<div class="edit-form">' +
+      '<input class="edit-input" type="text" id="' + p + '-texto" placeholder="Descripción" value="' + escHtml(a.texto) + '">' +
+      '<div class="edit-times">' +
+        '<input class="edit-input" type="date" id="' + p + '-fecha" value="' + a.fecha + '">' +
+        '<input class="edit-input" type="time" id="' + p + '-inicio" value="' + a.inicio + '">' +
+        '<input class="edit-input" type="time" id="' + p + '-fin" value="' + (a.fin || '') + '">' +
+      '</div>' +
+      '<div class="edit-btns">' +
+        '<button class="btn-save" data-action="guardar" data-id="' + a.id + '">Guardar</button>' +
+        '<button class="btn-cancel-edit" data-action="cancelar" data-id="' + a.id + '">Cancelar</button>' +
+      '</div>' +
+    '</div>' +
+  '</li>';
+}
+
+/* ══════════════════════════════════════════════════
+   4. RENDER — HISTORIAL
+══════════════════════════════════════════════════ */
+function renderHistorial() {
+  const todas = cargarTodas();
+  document.getElementById('badge-hist').textContent = todas.length;
+
+  const q = (document.getElementById('inp-buscar').value || '').trim().toLowerCase();
+  const filtradas = q ? todas.filter(a => a.texto.toLowerCase().includes(q)) : todas;
+  const cont = document.getElementById('hist-content');
+
+  if (!filtradas.length) {
+    cont.innerHTML = '<div class="empty-state" style="padding:30px">' +
+      (q ? 'No se encontraron actividades.' : 'Todavía no hay actividades registradas.') + '</div>';
+    return;
+  }
+
+  const grupos = new Map();
+  filtradas.forEach(a => {
+    if (!grupos.has(a.fecha)) grupos.set(a.fecha, []);
+    grupos.get(a.fecha).push(a);
+  });
+
+  const fechas = Array.from(grupos.keys()).sort((x, y) => y.localeCompare(x));
+
+  cont.innerHTML = fechas.map(fecha => {
+    const lista = grupos.get(fecha).sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const total = lista.reduce((s, a) => s + duracionDe(a), 0);
+    return '<div class="day-group">' +
+      '<div class="day-head">' +
+        '<span class="day-title">' + formatFechaLarga(fecha) + '</span>' +
+        '<span class="day-meta">' + lista.length + ' ' +
+          (lista.length === 1 ? 'actividad' : 'actividades') + ' · ' + formatDuracion(total) + '</span>' +
+      '</div>' +
+      '<ul class="task-list">' + lista.map(a => htmlActividad(a, 'hist')).join('') + '</ul>' +
+    '</div>';
+  }).join('');
+}
+
+function refrescar() {
+  renderHoy();
+  renderHistorial();
+}
+
+/* ══════════════════════════════════════════════════
+   5. ACCIONES
+══════════════════════════════════════════════════ */
+function agregarActividad() {
+  const inpTexto  = document.getElementById('inp-texto');
+  const inpInicio = document.getElementById('inp-inicio');
+  const inpFin    = document.getElementById('inp-fin');
+  const chk       = document.getElementById('chk-encurso');
+
+  const texto  = inpTexto.value.trim();
+  const inicio = inpInicio.value;
+  const fin    = chk.checked ? null : inpFin.value;
+
+  if (!texto)  { inpTexto.focus();  showToast('Escribe qué vas a hacer'); return; }
+  if (!inicio) { inpInicio.focus(); showToast('Indica la hora de inicio'); return; }
+  if (!chk.checked && !fin) { inpFin.focus(); showToast('Indica la hora de fin o marca «en curso»'); return; }
+
+  const todas = cargarTodas();
+  todas.push({ id: nuevoId(), texto: texto, fecha: hoyISO(), inicio: inicio, fin: fin });
+  guardarTodas(todas);
+
+  // Encadenado: la siguiente actividad empieza cuando acabó la anterior
+  setHoras(fin || ahoraHHMM());
+
+  inpTexto.value = '';
+  chk.checked = false;
+  inpFin.disabled = false;
+  inpTexto.focus();
+
+  refrescar();
+  showToast(fin ? '✅ Actividad añadida' : '▶ Actividad en curso');
+}
+
+function terminarActividad(id) {
+  updateAct(id, { fin: ahoraHHMM() });
+  refrescar();
+  showToast('⏹ Actividad finalizada');
+}
+
+function borrarActividad(id) {
+  const a = getAct(id);
+  if (!a) return;
+  if (!confirm('¿Eliminar esta actividad?\n\n"' + a.texto + '"')) return;
+  deleteAct(id);
+  if (editandoId === id) { editandoId = null; editandoVista = null; }
+  refrescar();
+  showToast('🗑 Actividad eliminada');
+}
+
+/* ── Edición ── */
+function iniciarEdicion(id, vista) {
+  editandoId = id;
+  editandoVista = vista;
+  refrescar();
+  setTimeout(function () {
+    const inp = document.getElementById('edit-' + vista + '-' + id + '-texto');
+    if (inp) { inp.focus(); inp.select(); }
+  }, 30);
+}
+
+function guardarEdicion(id) {
+  const vista = editandoVista;
+  const p = 'edit-' + vista + '-' + id;
+  const elTexto = document.getElementById(p + '-texto');
+  const elFecha = document.getElementById(p + '-fecha');
+  const elIni   = document.getElementById(p + '-inicio');
+  const elFin   = document.getElementById(p + '-fin');
+  if (!elTexto || !elFecha || !elIni || !elFin) return;
+
+  const texto = elTexto.value.trim();
+  if (!texto)      { elTexto.focus(); showToast('La descripción no puede estar vacía'); return; }
+  if (!elFecha.value) { elFecha.focus(); showToast('Indica la fecha'); return; }
+  if (!elIni.value)   { elIni.focus();   showToast('Indica la hora de inicio'); return; }
+
+  updateAct(id, {
+    texto: texto,
+    fecha: elFecha.value,
+    inicio: elIni.value,
+    fin: elFin.value || null      // vaciar la hora de fin = dejarla en curso
+  });
+
+  editandoId = null;
+  editandoVista = null;
+  refrescar();
+  showToast('✏️ Actividad actualizada');
+}
+
+function cancelarEdicion() {
+  editandoId = null;
+  editandoVista = null;
+  refrescar();
+}
+
+/* ── Delegación de clics en las listas ── */
+function onAccion(e, vista) {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const accion = btn.dataset.action;
+
+  if (accion === 'terminar')      terminarActividad(id);
+  else if (accion === 'editar')   iniciarEdicion(id, vista);
+  else if (accion === 'borrar')   borrarActividad(id);
+  else if (accion === 'guardar')  guardarEdicion(id);
+  else if (accion === 'cancelar') cancelarEdicion();
+}
+
+/* ══════════════════════════════════════════════════
+   6. FORMULARIO
+══════════════════════════════════════════════════ */
+function setHoras(inicio) {
+  const ini = inicio || ahoraHHMM();
+  document.getElementById('inp-inicio').value = ini;
+  document.getElementById('inp-fin').value = sumarMinutos(ini, 45);
+  finManual = false;
+}
+
+/* ══════════════════════════════════════════════════
+   7. VISTAS Y ARRANQUE
+══════════════════════════════════════════════════ */
+function toggleVista() {
+  const vp  = document.getElementById('view-hoy');
+  const vh  = document.getElementById('view-hist');
+  const btn = document.getElementById('btn-toggle-hist');
+  const mostrandoHist = vh.classList.contains('visible');
+
+  if (mostrandoHist) {
+    vh.classList.remove('visible');
+    vp.classList.remove('hidden');
+    btn.classList.remove('active');
+    btn.textContent = '📂 Historial';
+  } else {
+    // cerramos cualquier edición pendiente al cambiar de vista
+    if (editandoId) { editandoId = null; editandoVista = null; }
+    renderHistorial();
+    vp.classList.add('hidden');
+    vh.classList.add('visible');
+    btn.classList.add('active');
+    btn.textContent = '← Volver';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+/* ── Listeners ── */
+document.getElementById('form-nueva').addEventListener('submit', function (e) {
+  e.preventDefault();
+  agregarActividad();
+});
+
+document.getElementById('list-hoy').addEventListener('click', function (e) { onAccion(e, 'hoy'); });
+document.getElementById('hist-content').addEventListener('click', function (e) { onAccion(e, 'hist'); });
+
+document.getElementById('btn-toggle-hist').addEventListener('click', toggleVista);
+
+document.getElementById('inp-buscar').addEventListener('input', renderHistorial);
+
+document.getElementById('chk-encurso').addEventListener('change', function () {
+  const inpFin = document.getElementById('inp-fin');
+  inpFin.disabled = this.checked;
+  if (!this.checked && !inpFin.value) {
+    inpFin.value = sumarMinutos(document.getElementById('inp-inicio').value, 45);
+    finManual = false;
+  }
+});
+
+document.getElementById('inp-fin').addEventListener('input', function () { finManual = true; });
+
+document.getElementById('inp-inicio').addEventListener('change', function () {
+  if (finManual) return;
+  const sugerido = sumarMinutos(this.value, 45);
+  if (sugerido) document.getElementById('inp-fin').value = sugerido;
+});
+
+/* Enter / Escape dentro de los campos de edición */
+document.addEventListener('keydown', function (e) {
+  if (!editandoId) return;
+  if (!e.target.classList || !e.target.classList.contains('edit-input')) return;
+  if (e.key === 'Enter')  { e.preventDefault(); guardarEdicion(editandoId); }
+  if (e.key === 'Escape') { e.preventDefault(); cancelarEdicion(); }
+});
+
+/* ── Refresco del tiempo en curso (cada 30 s) ── */
+setInterval(function () {
+  document.querySelectorAll('.act-item[data-running]').forEach(function (li) {
+    if (li.dataset.running === editandoId) return;
+    const act = getAct(li.dataset.running);
+    if (!act || act.fin) return;
+    const span = li.querySelector('.dur-live');
+    if (span) span.textContent = formatDuracion(duracionDe(act));
+  });
+}, 30000);
+
+/* ── Cambio de día mientras la app está abierta ── */
+let diaActual = hoyISO();
+setInterval(function () {
+  const d = hoyISO();
+  if (d !== diaActual) {
+    diaActual = d;
+    setHeaderDate();
+    refrescar();
+  }
+}, 60000);
+
+/* ── Arranque ── */
+setHeaderDate();
+setHoras(ahoraHHMM());
+refrescar();
+</script>
+</body>
+</html>
